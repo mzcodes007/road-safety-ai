@@ -76,6 +76,23 @@ def test_place_search_offline_fallback():
         osm._get, osm._GEO_CACHE = real_get, {}
 
 
+def test_forecast_24h_offline_fallback():
+    """No internet -> every hour uses the selected weather, clearly labelled; still 24 scored hours for every stretch."""
+    import app as appmod
+    real, appmod._FC_CACHE = appmod.fetch_forecast, {}
+    def offline(*a): raise OSError("no internet")
+    appmod.fetch_forecast = offline
+    try:
+        f = C.get("/api/forecast?weather=heavy_rain").get_json()
+    finally:
+        appmod.fetch_forecast = real
+    assert f["live"] is False and "unavailable" in f["source"] and len(f["hours"]) == 24
+    assert all(len(h["bands"]) == len(core.SEGS) and h["high"] + h["medium"] <= len(core.SEGS) for h in f["hours"])
+    night = [h for h in f["hours"] if h["hour"] in (22, 23, 0, 1)]; noon = [h for h in f["hours"] if h["hour"] in (11, 12, 13, 14)]
+    assert sum(h["avg_index"] for h in night) / len(night) > sum(h["avg_index"] for h in noon) / len(noon)
+    assert f["peak"]["high"] >= f["safest"]["high"]
+
+
 def test_behavior_classes():
     d = core.behavior(dict(speed_std=3.4, over_limit_pct=6, lane_dev_std=.45, harsh_brakes=1, harsh_accel=0,
                            steer_corr_per_min=14, steer_entropy=.62, perclos=.25, yawns_per_min=1.3))

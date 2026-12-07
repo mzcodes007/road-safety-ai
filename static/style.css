@@ -78,3 +78,8 @@ img.rep{width:100%;border-radius:8px;background:#fff}
 .dzrow{display:flex;gap:8px;align-items:flex-start;padding:4px 2px;border-bottom:1px dashed var(--line)}.dzrow:last-child{border:0}
 .dzn,.dzl{flex:0 0 auto;background:#dc2626;color:#fff;border-radius:10px;padding:0 7px;font-weight:800;font-size:11px}
 .dzl{display:inline-block;margin:0 6px 2px 0;padding:0 5px;font-size:10px}
+
+/* 24 h forecast time-lapse */
+.fcbadge{position:absolute;top:12px;left:56px;z-index:950;max-width:calc(100% - 300px);background:rgba(11,18,32,.93);border:1px solid var(--line);
+  border-radius:12px;padding:10px 16px;text-align:center;min-width:240px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.fcbadge b{font-size:20px}.fcbadge .bar{margin-top:6px}.fcbadge .bar i{background:var(--violet)}

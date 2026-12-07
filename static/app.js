@@ -52,7 +52,7 @@ async function init() {
   car = L.marker(cfg.center, {icon: L.divIcon({className: '', html: carSvg, iconSize: [18, 30], iconAnchor: [9, 15]}), zIndexOffset: 1000}).addTo(map);
 
   await refresh(); await planRoute(); loadReports(); loadHot(); loadHeat(); updatePhysics(); renderProbs();
-  loadRadar(); await loadWeather(true); setInterval(() => loadWeather(S.live), 10 * 60 * 1000);
+  loadRadar(); await loadWeather(true); loadForecast(); setInterval(() => loadWeather(S.live), 10 * 60 * 1000);
   setInterval(tick, 250); setInterval(behTick, 2000);
 }
 
@@ -60,11 +60,11 @@ async function refresh() {
   const d = await API('/api/segments?' + q());
   S.segs = d.segments; const keep = Object.values(S.segById || {}).filter(s => s.attrs);
   S.segById = Object.fromEntries(S.segs.map(s => [s.id, s])); keep.forEach(s => S.segById[s.id] = s);
-  roadLayer.clearLayers();
+  roadLayer.clearLayers(); S.roadLines = {};
   S.segs.forEach(s => {
     const w = s.road_type === 'highway' ? 7 : s.road_type === 'arterial' ? 6 : 4;
     L.polyline(s.geom, {color: '#0f172a', weight: w + 3, opacity: .55}).addTo(roadLayer);
-    L.polyline(s.geom, {color: COL[s.band], weight: w, opacity: .95})
+    S.roadLines[s.id] = L.polyline(s.geom, {color: COL[s.band], weight: w, opacity: .95})
       .bindTooltip(`<b>${s.name}</b><br>Risk index <b>${s.index}</b>/100 (${s.band}) · P=${pct(s.risk)}<br>${s.reasons.join(' · ') || 'no strong risk factor'}` +
         (s.fixed.length ? `<br>✔ ${s.fixed.length} fix(es) applied` : '') + (s.reports ? `<br>⚑ ${s.reports} reports` : ''), {sticky: true})
       .on('click', () => openDetail(s.id)).addTo(roadLayer);
@@ -507,3 +507,39 @@ document.querySelector('.tabs').onclick = e => {const b = e.target.closest('butt
   $('aside').classList.toggle('wide', S.tab === 'ana' || S.tab === 'lab'); setTimeout(() => map.invalidateSize(), 300);
   if (S.tab === 'auth') loadAuth(); if (S.tab === 'ana') loadAna(); if (S.tab === 'lab') loadLab()};
 init();
+
+// ------------------------------------------------------------------ 24 h risk forecast + time-lapse on the map
+const FC_BAND = {h: 'high', m: 'medium', l: 'low'}, sleep = ms => new Promise(r => setTimeout(r, ms));
+async function loadForecast() {
+  const f = await API('/api/forecast?weather=' + S.weather); S.fc = f;
+  const hs = f.hours;
+  mk('cFc', {type: 'bar', data: {labels: hs.map(h => h.label.slice(4, 6)), datasets: [
+      {label: 'HIGH stretches', data: hs.map(h => h.high), backgroundColor: '#ef4444', stack: 'r', yAxisID: 'y'},
+      {label: 'medium', data: hs.map(h => h.medium), backgroundColor: '#f59e0b', stack: 'r', yAxisID: 'y'},
+      {label: 'rain mm/h', type: 'line', data: hs.map(h => h.precip_mm), borderColor: '#60a5fa', backgroundColor: '#60a5fa', pointRadius: 0, tension: .3, yAxisID: 'y1'}]},
+    options: {responsive: true, animation: false, plugins: {legend: {labels: {boxWidth: 10, font: {size: 10}}}},
+      scales: {x: {stacked: true, grid: {display: false}, ticks: {font: {size: 9}}}, y: {stacked: true, beginAtZero: true, title: {display: true, text: 'stretches', color: '#8ea0bb'}},
+        y1: {position: 'right', beginAtZero: true, grid: {display: false}, display: f.live, title: {display: true, text: 'rain', color: '#8ea0bb'}}}}});
+  const pk = f.peak, sf = f.safest;
+  $('fcPeak').innerHTML = `⚠️ Most dangerous hour: <b>${pk.label}</b> (${pk.desc}) · <b style="color:#fca5a5">${pk.high} HIGH</b> + ${pk.medium} medium stretches<br>✅ Safest hour to travel: <b>${sf.label}</b> · ${sf.high} HIGH stretches`;
+  $('fcSrc').textContent = `${f.source}. ${f.note}`;
+}
+function showFcHour(k) {
+  const h = S.fc.hours[k];
+  S.fc.segment_ids.forEach((id, j) => S.roadLines[id]?.setStyle({color: COL[FC_BAND[h.bands[j]]]}));
+  $('fcBadge').innerHTML = `<div class="small mute">🔮 AI risk forecast${S.fc.live ? ' · real weather forecast' : ' · weather: your selection'}</div>
+    <b>${h.label}</b> · ${h.desc}${h.precip_mm ? ` ${h.precip_mm} mm/h` : ''}${h.temp_c != null ? ` · ${Math.round(h.temp_c)}°C` : ''}
+    <div><span style="color:#fca5a5;font-weight:700">${h.high} HIGH</span> · <span style="color:#fcd34d">${h.medium} medium</span> · ${48 - h.high - h.medium} low · avg risk index ${h.avg_index}</div>
+    <div class="bar"><i style="width:${(k + 1) / S.fc.hours.length * 100}%"></i></div>`;
+  const ch = S.charts.cFc; ch.data.datasets[0].backgroundColor = S.fc.hours.map((_, i) => i === k ? '#fff' : '#ef4444'); ch.update('none');
+}
+async function stopFc() {S.fcPlaying = false; $('fcPlay').textContent = '▶ Play on map'; $('fcBadge').classList.add('hide');
+  if (S.charts.cFc) {S.charts.cFc.data.datasets[0].backgroundColor = '#ef4444'; S.charts.cFc.update('none')} await refresh()}
+$('fcPlay').onclick = async () => {
+  if (S.fcPlaying) return stopFc();
+  if (S.rmode === 'osm') {$('fcPeak').innerHTML = 'ℹ️ The time-lapse colours the Demo network - switch the Route planner to 🧪 Demo network.'; return}
+  S.fcPlaying = true; $('fcPlay').textContent = '⏹ Stop'; $('fcBadge').classList.remove('hide'); $('fcBadge').innerHTML = 'Loading forecast…';
+  await loadForecast(); map.fitBounds(L.featureGroup(Object.values(S.roadLines)).getBounds().pad(.1));
+  for (let k = 0; k < S.fc.hours.length && S.fcPlaying; k++) {showFcHour(k); await sleep(750)}
+  if (S.fcPlaying) {await sleep(1500); stopFc()}
+};

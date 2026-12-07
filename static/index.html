@@ -17,6 +17,7 @@
 </header>
 <main>
 <div class="mapwrap"><div id="map"></div>
+ <div id="fcBadge" class="fcbadge hide"></div>
  <div class="legend"><b>Predicted risk</b><br><i style="background:var(--low)"></i>Low <i style="background:var(--med)"></i>Medium <i style="background:var(--high)"></i>High<br>
   <i style="background:#60a5fa"></i>Safest route <i style="background:#94a3b8"></i>Fastest route<br><span class="dzl">⚠</span>Danger point (voice) <i style="background:#f59e0b;width:8px;height:8px;border-radius:50%"></i>Caution (screen only)</div></div>
 <aside id="aside">
@@ -29,6 +30,9 @@
    <div class="row"><b id="wxBig" style="font-size:22px">--°C</b><span class="grow mute" id="wxDesc">Fetching live conditions…</span>
     <button class="sm" id="useLive">Use live conditions</button></div>
    <div class="small mute" id="wxMeta"></div></div>
+  <div class="card" id="fcCard"><h3>🔮 Next 24 h risk forecast <span class="r"><button class="sm" id="fcPlay">▶ Play on map</button></span></h3>
+   <canvas id="cFc" height="120"></canvas>
+   <div class="small" id="fcPeak" style="margin-top:6px">Loading forecast…</div><div class="small mute" id="fcSrc"></div></div>
   <div class="card"><h3>🧭 Route planner <span class="r mute small">fastest vs safest</span></h3>
    <div class="row"><span class="seg" id="rmode"><button data-m="demo" class="on">🧪 Demo network</button><button data-m="osm">🌍 Any place (real roads)</button></span></div>
    <div id="demoPick"><div class="row"><select id="from" class="grow"></select>→<select id="to" class="grow"></select><button id="plan" class="sm">Plan</button></div>

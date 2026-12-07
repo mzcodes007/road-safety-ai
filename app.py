@@ -331,6 +331,62 @@ def weather():
         return jsonify(error=f"Live weather unavailable ({e.__class__.__name__}) - choose weather manually")
 
 
+_FC_CACHE = {}
+
+
+def fetch_forecast(lat, lon):
+    """Next 24 hours from Open-Meteo's hourly forecast (free, no key), cached 30 min. Raises if offline."""
+    key = (round(lat, 2), round(lon, 2), dt.datetime.now().strftime("%Y-%m-%d %H"))
+    if key in _FC_CACHE: return _FC_CACHE[key]
+    d = None
+    for fields in ("temperature_2m,precipitation,weather_code,visibility", "temperature_2m,precipitation,weather_code"):
+        try:
+            url = (f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&timezone=auto"
+                   f"&forecast_days=2&hourly={fields}")
+            req = urllib.request.Request(url, headers={"User-Agent": "RoadSafetyAI/2.0 (student project)"})
+            d = json.load(urllib.request.urlopen(req, timeout=8))["hourly"]; break
+        except urllib.error.HTTPError:
+            continue
+    if d is None: raise RuntimeError("Open-Meteo rejected the request")
+    now = dt.datetime.now().strftime("%Y-%m-%dT%H")
+    start = next(i for i, t in enumerate(d["time"]) if t[:13] >= now)
+    vis = d.get("visibility") or [None] * len(d["time"])
+    out = []
+    for i in range(start, min(start + 24, len(d["time"]))):
+        code, pr = int(d["weather_code"][i] or 0), float(d["precipitation"][i] or 0)
+        out.append(dict(time=dt.datetime.fromisoformat(d["time"][i]), weather=classify_weather(code, pr, vis[i]),
+                        desc=WMO.get(code, f"code {code}"), precip_mm=pr, temp_c=d["temperature_2m"][i]))
+    _FC_CACHE[key] = out
+    return out
+
+
+@app.get("/api/forecast")
+def forecast():
+    """24-hour network risk forecast: real hourly weather forecast -> our model, hour by hour, every stretch.
+    Offline: every hour uses the weather selected in the top bar (and says so)."""
+    now = dt.datetime.now().replace(minute=0, second=0, microsecond=0)
+    try:
+        hours, live, src = fetch_forecast(*CENTER), True, "Weather: Open-Meteo hourly forecast (real)"
+    except Exception as e:
+        w = request.args.get("weather", "clear"); w = w if w in WEATHERS else "clear"
+        hours, live = [dict(time=now + dt.timedelta(hours=k), weather=w, desc=WEATHER_LABEL[w], precip_mm=None, temp_c=None)
+                       for k in range(24)], False
+        src = f"Forecast unavailable ({e.__class__.__name__}, no internet?) - every hour uses the selected weather: {WEATHER_LABEL[w]}"
+    fm, rw = fixes_map(), report_weights()
+    out = []
+    for h in hours:
+        t = h["time"]
+        _, p, _, _ = core.score_all(t.hour, h["weather"], int(t.weekday() >= 5), t.month, fm, rw)
+        bands = [core.band(x) for x in p]
+        out.append(dict(label=t.strftime("%a %H:00"), hour=t.hour, weather=h["weather"], desc=h["desc"], precip_mm=h["precip_mm"],
+                        temp_c=h["temp_c"], avg_index=round(float(core.risk_index(p).mean()), 1),
+                        high=bands.count("high"), medium=bands.count("medium"), bands="".join(b[0] for b in bands)))
+    peak = max(out, key=lambda o: (o["high"], o["avg_index"]))
+    safest = min(out, key=lambda o: (o["high"], o["avg_index"]))
+    return jsonify(live=live, source=src, hours=out, peak=peak, safest=safest, segment_ids=[int(i) for i in core.SEGS.id],
+                   note="Risk from our road-risk model (trained on synthetic data); fixes and driver reports included.")
+
+
 _GOOGLE = {}
 
 
