@@ -104,6 +104,32 @@ def segment_detail(sid):
         history_fatal=int(((core.ACC.segment_id == sid) & (core.ACC.severity == "fatal")).sum()))
 
 
+@app.post("/api/whatif")
+def whatif():
+    """AI Playground: score a road the user designs with sliders. Same model, same exact Shapley, same physics."""
+    b = request.get_json(force=True) or {}
+    h, w, we, m = cond(b)
+    rc = b.get("road_class", "arterial"); rt = ROAD_TYPES.get(rc, ROAD_TYPES["arterial"])
+    clip = lambda k, d: float(min(1.0, max(0.0, float(b.get(k, d)))))
+    attrs = dict(curvature=clip("curvature", .4), poor_light=int(bool(b.get("poor_light", 0))),
+                 junction_density=clip("junction_density", .6), is_highway=int(rc == "highway"), is_arterial=int(rc == "arterial"),
+                 speed_limit=rt["limit"], lanes=rt["lanes"], school_zone=int(bool(b.get("school_zone", 0))),
+                 no_median=int(bool(b.get("no_median", 1))), pothole_index=clip("pothole_index", .3),
+                 traffic_volume=clip("traffic_volume", .4), ped_density=clip("ped_density", .5), hist_density=clip("hist_density", .2))
+    X, p = core.score_attrs([attrs], h, w, we, m)
+    pr = float(p[0])
+    Xd = core.add_time_features(core.pd.DataFrame([attrs] * 24), list(range(24)), w, we, m)
+    prof = [round(float(v), 4) for v in core.ROAD.predict_proba(Xd)[:, 1]]
+    sev = core.SEV.predict_proba(X)[:, core.SEV_IDX][0]
+    return jsonify(risk=round(pr, 4), index=round(float(core.risk_index(pr)), 1), band=core.band(pr),
+                   shapley=core.shapley(X.iloc[[0]]), profile=prof, attributes=attrs,
+                   severity=dict(zip(SEVERITIES, [round(float(v), 3) for v in sev])),
+                   advisory_speed=core.advisory_speed(attrs, w, h), sight_m=round(core.sight_distance(attrs, w, h)),
+                   speed_limit=rt["limit"], thresholds=dict(alert=float(core.ALERT_THR), high=float(core.HIGH_THR)),
+                   voice=core.band(pr) == "high",
+                   conditions=f"{h:02d}:00 {WEATHER_LABEL[w]}{' weekend' if we else ''}")
+
+
 @app.get("/api/counterfactual/<int:sid>")
 def counterfactual(sid):
     h, w, we, m = cond()

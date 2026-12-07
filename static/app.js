@@ -72,6 +72,7 @@ async function refresh() {
       .on('click', () => openDetail(s.id)).addTo(roadLayer);
   });
   if (S.tab === 'auth') loadAuth();
+  if (S.tab === 'lab' && $('pgCard')) pgRun();
 }
 
 // ------------------------------------------------------------------ routing
@@ -465,6 +466,7 @@ async function loadLab() {
    <b>3. Models</b> road risk (${r.best}, calibrated) · severity (HistGB) · driver behaviour (${b.best}) · anomaly (Isolation Forest) · hotspots (DBSCAN + K-Means).<br>
    <b>4. Decisions</b> physics-based look-ahead & advisory speed · risk + behaviour fusion into 4 alert levels · risk-weighted Dijkstra safest route · knapsack budget optimiser.<br>
    <b>5. Explainability</b> exact Shapley values (4,096 coalitions) per stretch + permutation importance globally.</div></div>`;
+  $('lab').insertAdjacentHTML('afterbegin', PG_HTML()); pgInit();
 }
 
 // ------------------------------------------------------------------ "Any place" mode: OpenStreetMap search + OSRM real roads
@@ -739,3 +741,74 @@ function camFrame(ts) {
 }
 $('camX').onclick = () => {$('camOn').checked = false};
 requestAnimationFrame(camFrame);
+
+
+// ------------------------------------------------------------------ AI Playground (Model Lab): design a road, watch the model think
+const PG_SL = [['curvature', 'Sharp curve', '🌀'], ['junction_density', 'Busy junctions', '🔀'], ['pothole_index', 'Potholes / bad surface', '🕳️'],
+  ['traffic_volume', 'Traffic volume', '🚚'], ['ped_density', 'Pedestrians', '🚶'], ['hist_density', 'Crash history', '📜']];
+const PG_TG = [['poor_light', 'Poor street lighting', '💡'], ['no_median', 'No median divider', '🚧'], ['school_zone', 'School zone', '🏫']];
+const PG_PRESETS = {
+  gate: ['🎓 College gate at night', {road_class: 'arterial', curvature: .75, junction_density: .8, pothole_index: .6, traffic_volume: .6, ped_density: .85, hist_density: .7, poor_light: 1, no_median: 1, school_zone: 1}],
+  expr: ['🛣️ Good expressway', {road_class: 'highway', curvature: .1, junction_density: .15, pothole_index: .05, traffic_volume: .5, ped_density: 0, hist_density: .05, poor_light: 0, no_median: 0, school_zone: 0}],
+  vill: ['🌾 Village road', {road_class: 'local', curvature: .5, junction_density: .3, pothole_index: .8, traffic_volume: .15, ped_density: .4, hist_density: .3, poor_light: 1, no_median: 1, school_zone: 0}]};
+S.pg = {...PG_PRESETS.gate[1]}; S.pgSeq = 0;
+function PG_HTML() {
+  return `<div class="card pg" id="pgCard"><h3>🧪 AI Playground: build a road, watch the model think <span class="r chip">same model · exact Shapley · live</span></h3>
+   <div class="row" id="pgPre">${Object.entries(PG_PRESETS).map(([k, [n]]) => `<button class="sm ghost" data-p="${k}">${n}</button>`).join('')}
+    <button class="sm" data-p="fix" title="Street lights on, median added, surface repaired (crash history stays)">🔧 Fix it: lights + median + resurface</button></div>
+   <div class="pgwrap"><div class="pgctl">
+     <div class="row"><span class="mute small">Road class</span><span class="seg" id="pgRc">${['highway', 'arterial', 'local'].map(c => `<button data-c="${c}">${c}</button>`).join('')}</span></div>
+     ${PG_SL.map(([k, n, ic]) => `<label class="pgs"><span>${ic} ${n}</span><input type="range" min="0" max="1" step=".01" data-k="${k}"><b data-v="${k}"></b></label>`).join('')}
+     <div class="pgt">${PG_TG.map(([k, n, ic]) => `<label><input type="checkbox" data-t="${k}"> ${ic} ${n}</label>`).join('')}</div>
+     <div class="small mute" id="pgCond"></div></div>
+    <div class="pgout"><div class="pgtop"><div class="ring" id="pgRing"><div><b id="pgIdx">-</b><span>risk index</span></div></div>
+      <div class="grow"><div id="pgBand"></div><div class="small" id="pgProb"></div><div class="small" id="pgVoice" style="margin-top:4px"></div></div>
+      <div class="pgsign"><span>advised</span><b id="pgAdv">-</b><small id="pgLim"></small></div></div>
+     <canvas id="cPgShap" height="190"></canvas><canvas id="cPg24" height="90" style="margin-top:6px"></canvas></div></div>
+   <div class="note">Your road is scored by the same calibrated road-risk model as the map, for the conditions in the top bar. Bars are exact Shapley values
+    (in % points of probability) against a typical road at a typical time: red pushes risk up, green pulls it down. Advised speed is physics (sight distance vs stopping distance).</div></div>`;
+}
+function pgSync() {
+  document.querySelectorAll('#pgCard input[data-k]').forEach(i => {i.value = S.pg[i.dataset.k]; document.querySelector(`#pgCard [data-v="${i.dataset.k}"]`).textContent = Math.round(S.pg[i.dataset.k] * 100) + '%'});
+  document.querySelectorAll('#pgCard input[data-t]').forEach(i => i.checked = !!S.pg[i.dataset.t]);
+  [...$('pgRc').children].forEach(b => b.classList.toggle('on', b.dataset.c === S.pg.road_class));
+}
+let pgTimer;
+function pgInit() {
+  pgSync();
+  $('pgCard').addEventListener('input', e => {const k = e.target.dataset.k; if (!k) return; S.pg[k] = +e.target.value;
+    document.querySelector(`#pgCard [data-v="${k}"]`).textContent = Math.round(S.pg[k] * 100) + '%'; clearTimeout(pgTimer); pgTimer = setTimeout(pgRun, 90)});
+  $('pgCard').addEventListener('change', e => {const t = e.target.dataset.t; if (!t) return; S.pg[t] = e.target.checked ? 1 : 0; pgRun()});
+  $('pgRc').onclick = e => {const b = e.target.closest('button'); if (!b) return; S.pg.road_class = b.dataset.c; pgSync(); pgRun()};
+  $('pgPre').onclick = e => {const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.p === 'fix') Object.assign(S.pg, {poor_light: 0, no_median: 0, pothole_index: +(S.pg.pothole_index * .3).toFixed(2)});
+    else S.pg = {...PG_PRESETS[b.dataset.p][1]};
+    pgSync(); pgRun()};
+  pgRun();
+}
+async function pgRun() {
+  const seq = ++S.pgSeq;
+  const d = await post('/api/whatif', {...S.pg, hour: S.hour, weather: S.weather, weekend: S.weekend, month: S.month});
+  if (seq !== S.pgSeq || !$('pgCard')) return;
+  const c = COL[d.band];
+  $('pgRing').style.cssText = `--p:${d.index};--c:${c}`; $('pgIdx').textContent = Math.round(d.index); $('pgIdx').style.color = c;
+  $('pgBand').innerHTML = `<span class="pill ${d.band}" style="font-size:14px">${d.band.toUpperCase()}</span>`;
+  $('pgProb').innerHTML = `P(accident) = <b>${pct(d.risk)}</b> · severity if a crash: fatal-severity score ${pct(d.severity.fatal)}`;
+  $('pgVoice').innerHTML = d.band === 'high' ? '🔊 <b style="color:#fca5a5">Danger point: the voice alert WOULD speak here</b>'
+    : d.band === 'medium' ? '🟠 Caution: screen only, no voice' : '🔇 Silent: low risk';
+  $('pgAdv').textContent = d.advisory_speed; $('pgLim').textContent = `limit ${d.speed_limit} · sight ${d.sight_m} m`;
+  $('pgCond').textContent = `Conditions (top bar): ${d.conditions}. Change the hour or weather up top and this updates too.`;
+  const v = d.shapley.values.filter(x => Math.abs(x.value) > .0005);
+  const sh = {type: 'bar', data: {labels: v.map(x => x.factor), datasets: [{data: v.map(x => +(x.value * 100).toFixed(2)),
+      backgroundColor: v.map(x => x.value > 0 ? '#ef4444' : '#22c55e'), borderRadius: 4}]},
+    options: {indexAxis: 'y', responsive: true, animation: {duration: 250}, plugins: {legend: {display: false},
+      title: {display: true, text: `Why? Shapley: typical road ${pct(d.shapley.base)} → this road ${pct(d.shapley.prediction)}`, color: '#cbd5e1'}},
+      scales: {x: {title: {display: true, text: '% points of accident probability'}, grid: {color: '#22314d'}}, y: {grid: {display: false}}}}};
+  if (S.charts.cPgShap && S.charts.cPgShap.canvas === $('cPgShap')) {const ch = S.charts.cPgShap; ch.data = sh.data; ch.options.plugins.title.text = sh.options.plugins.title.text; ch.update()}
+  else mk('cPgShap', sh);
+  const pr = {type: 'line', data: {labels: d.profile.map((_, h) => h), datasets: [
+      {label: 'this road, 24 h', data: d.profile.map(x => x * 100), borderColor: '#a78bfa', backgroundColor: 'rgba(167,139,250,.15)', fill: true, tension: .3, pointRadius: h => h.dataIndex === S.hour ? 5 : 0},
+      {label: 'HIGH band', data: d.profile.map(() => d.thresholds.high * 100), borderColor: '#ef4444', borderDash: [4, 4], pointRadius: 0}]},
+    options: {responsive: true, animation: {duration: 250}, plugins: {legend: {labels: {boxWidth: 10}}}, scales: {y: {beginAtZero: true, title: {display: true, text: 'P %'}}, x: {grid: {display: false}}}}};
+  if (S.charts.cPg24 && S.charts.cPg24.canvas === $('cPg24')) {const ch = S.charts.cPg24; ch.data = pr.data; ch.update()} else mk('cPg24', pr);
+}

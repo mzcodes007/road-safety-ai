@@ -6,6 +6,7 @@ os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np
 import core
+from config import ROAD_TYPES
 from app import app
 
 C = app.test_client()
@@ -114,13 +115,32 @@ def test_counterfactual_is_cheapest_and_consistent():
     assert C.get(f"/api/counterfactual/{int(core.SEGS.id[i])}?{Q}").status_code == 200
 
 
+def test_playground_whatif_uses_the_same_model():
+    """AI Playground: a user-designed road is scored by the same model; Shapley adds up; night rain > noon clear;
+    a road built from an existing segment's attributes gets that segment's exact probability."""
+    road = dict(road_class="arterial", curvature=.75, junction_density=.8, pothole_index=.6, traffic_volume=.6,
+                ped_density=.85, hist_density=.7, poor_light=1, no_median=1, school_zone=1)
+    night = C.post("/api/whatif", json={**road, "hour": 23, "weather": "heavy_rain", "weekend": 1, "month": 7}).get_json()
+    noon = C.post("/api/whatif", json={**road, "hour": 13, "weather": "clear", "weekend": 0, "month": 7}).get_json()
+    assert night["risk"] > noon["risk"] and night["band"] in ("high", "medium", "low") and len(night["profile"]) == 24
+    sh = night["shapley"]; assert abs(sh["base"] + sum(v["value"] for v in sh["values"]) - sh["prediction"]) < 1e-3
+    assert night["voice"] == (night["band"] == "high")
+    s = core.SEGS.iloc[0]; rc = s.road_type
+    seg = {k: float(s[k]) for k in ("curvature", "junction_density", "pothole_index", "traffic_volume", "ped_density", "hist_density")}
+    seg.update(road_class=rc, poor_light=int(s.poor_light), no_median=int(s.no_median), school_zone=int(s.school_zone))
+    if int(s.speed_limit) == ROAD_TYPES[rc]["limit"] and int(s.lanes) == ROAD_TYPES[rc]["lanes"]:
+        _, p, _, _ = core.score_all(23, "heavy_rain", 1, 7)
+        w = C.post("/api/whatif", json={**seg, "hour": 23, "weather": "heavy_rain", "weekend": 1, "month": 7}).get_json()
+        assert abs(w["risk"] - round(float(p[0]), 4)) < 2e-3
+
+
 def test_frontend_widgets_present():
     """The UI pieces the demo relies on are served: danger list, forecast card, driving HUD, trip scorecard."""
     html = C.get("/").get_data(as_text=True)
     js = C.get("/static/app.js").get_data(as_text=True)
     for el in ('id="danger"', 'id="fcCard"', 'id="hud"', 'id="trip"', 'id="mchip"', 'id="audit"', 'id="camBox"'):
         assert el in html, el
-    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast", "function auditReport", "function camFrame"):
+    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast", "function auditReport", "function camFrame", "function pgRun"):
         assert fn in js, fn
 
 
