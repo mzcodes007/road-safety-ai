@@ -142,7 +142,8 @@ def hotspots(t):
     if len(k) < 50: return None
     cell = (np.floor(k.lat / .25).astype(int).astype(str) + "_" + np.floor(k.lon / .25).astype(int).astype(str))
     best = cell.value_counts().index[0]; area = k[cell == best]
-    lab = DBSCAN(eps=60 / 6371000, min_samples=6, metric="haversine", algorithm="ball_tree").fit_predict(np.radians(area[["lat", "lon"]].values))
+    # >= 6 serious/fatal crashes within 150 m in one year (close to MoRTH: 5 crashes within 500 m over 3 years)
+    lab = DBSCAN(eps=150 / 6371000, min_samples=6, metric="haversine", algorithm="ball_tree").fit_predict(np.radians(area[["lat", "lon"]].values))
     out = []
     for c in set(lab) - {-1}:
         g = area[lab == c]

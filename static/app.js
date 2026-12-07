@@ -386,10 +386,10 @@ async function loadReal() {
     realMap = L.map('realMap').setView(hs.center, 12);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap · crashes: DfT STATS19'}).addTo(realMap);
     L.heatLayer(hs.points, {radius: 10, blur: 14, max: 4, minOpacity: .25}).addTo(realMap);
-    hs.clusters.forEach((c, i) => L.circle([c.lat, c.lon], {radius: 70, color: '#dc2626', weight: 2, fillOpacity: .2})
+    hs.clusters.forEach((c, i) => L.circle([c.lat, c.lon], {radius: 150, color: '#dc2626', weight: 2, fillOpacity: .2})
       .bindTooltip(`<b>Real black spot #${i + 1}</b><br>${c.n} serious+fatal crashes (${c.fatal} fatal)<br>peak ${c.peak_hour}:00 · ${c.dark_pct}% in dark`).addTo(realMap));
     document.querySelectorAll('#anaReal tr[data-ll]').forEach(tr => tr.onclick = () => realMap.flyTo(tr.dataset.ll.split(',').map(Number), 16));
-    setTimeout(() => realMap.invalidateSize(), 200);
+    setTimeout(() => { realMap.invalidateSize(); if (hs.clusters.length) realMap.fitBounds(L.latLngBounds(hs.clusters.map(c => [c.lat, c.lon])).pad(.15)); }, 200);
   }
 }
 
