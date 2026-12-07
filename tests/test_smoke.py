@@ -118,9 +118,9 @@ def test_frontend_widgets_present():
     """The UI pieces the demo relies on are served: danger list, forecast card, driving HUD, trip scorecard."""
     html = C.get("/").get_data(as_text=True)
     js = C.get("/static/app.js").get_data(as_text=True)
-    for el in ('id="danger"', 'id="fcCard"', 'id="hud"', 'id="trip"', 'id="mchip"'):
+    for el in ('id="danger"', 'id="fcCard"', 'id="hud"', 'id="trip"', 'id="mchip"', 'id="audit"'):
         assert el in html, el
-    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast"):
+    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast", "function auditReport"):
         assert fn in js, fn
 
 

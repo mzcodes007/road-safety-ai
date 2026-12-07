@@ -141,6 +141,8 @@ Imaandaari se: asli sadak par **curvature, junctions aur road class measure** ho
 
 "Sarkar ka budget limited hai. Ye **0/1 knapsack** dynamic programming hai: ₹50 lakh mein kaunse fixes lagayein taaki poore network ka sabse zyada harm kam ho. Plan apply karte hi map aur ranking update hote hain. Fix costs illustrative assumptions hain."
 
+*(Time ho to:)* **Click:** **🖨 Report**. "Ek click mein authority ke liye printable audit report: top black spots, kyun, kaunsa fix, aur top 5 ka sabse sasta plan. Isse PDF bana ke meeting mein le ja sakte hain."
+
 ---
 
 ## 8. ISHIKA: Closing (12:45 to 13:15)
@@ -200,3 +202,7 @@ Aage: iRAD jaisa asli Indian crash data, phone camera se asli drowsiness detecti
    A: STATS19 mein sirf crash hote hain, safe nikli gaadiyon (traffic exposure) ka data nahi. Probability seekhne ke liye dono chahiye. Isliye UK data se sirf severity seekhi; road-risk synthetic hai, aur ye saaf likha hai.
 3. **Q: Fatal 56% kaise? Asli mein to 1.5% hi fatal hote hain.**
    A: Model class-balanced hai, taaki rare fatal crash ignore na ho. Isliye uska fatal % ek relative score hai (do sadakon ko compare karne ke liye), asli share nahi. Ye app mein bhi likha hai.
+
+### F. Audit report (Khushi)
+1. **Q: Report ke numbers kahan se aate hain?**
+   A: Wahi API jo app use karta hai: dashboard ranking, model metrics aur top 5 ke liye counterfactual search. Koi alag ya hardcoded number nahi; conditions badlo to report badal jaati hai.

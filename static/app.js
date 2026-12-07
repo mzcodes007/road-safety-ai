@@ -276,6 +276,45 @@ $('spots').onclick = async e => {const b = e.target.closest('button'); if (!b) r
   await post('/api/interventions', {segment_id: +b.dataset.s, fix_key: b.dataset.f}); refresh()};
 $('rfix').onclick = async () => {await post('/api/interventions', {}, 'DELETE'); S.plan = null; $('planOut').innerHTML = ''; $('applyPlan').classList.add('hide'); refresh()};
 $('csv').onclick = () => location.href = '/api/export.csv?' + q();
+
+// ------------------------------------------------------------------ printable audit report (Authority)
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+async function auditReport() {
+  const w = window.open('', '_blank');
+  if (!w) return alert('Please allow pop-ups for this page to open the audit report.');
+  w.document.write('<p style="font-family:sans-serif;padding:20px">Building the audit report…</p>');
+  const qs = q();
+  const [d, m] = await Promise.all([API('/api/dashboard?' + qs), API('/api/model')]);
+  const top = d.spots.slice(0, 10);
+  const cfs = await Promise.all(top.slice(0, 5).map(s => API(`/api/counterfactual/${s.id}?` + qs).catch(() => null)));
+  const f = m.road.final_test, cond = cfs.find(Boolean)?.conditions || qs, band = b => `<span class="b ${b}">${b.toUpperCase()}</span>`;
+  const rows = top.map((s, i) => `<tr><td>${i + 1}</td><td><b>${esc(s.name)}</b><br><small>${esc(s.road_type)}</small></td><td>${band(s.band)} ${s.index}</td>
+    <td>${s.reasons.map(esc).join(', ')}</td><td>${s.advisory_speed}/${s.speed_limit}</td>
+    <td>${s.fixes[0] ? `${esc(s.fixes[0].label)}<br><small>${inr(s.fixes[0].cost)} · harm −${s.fixes[0].harm_cut_pct}%</small>` : '-'}</td>
+    <td>${s.applied.length ? esc(s.applied.join(', ')) : '-'}</td></tr>`).join('');
+  const plans = cfs.map((c, i) => c ? `<tr><td>${i + 1}</td><td>${esc(top[i].name)}</td><td>${band(c.before_band)} → ${band(c.after_band)}</td>
+    <td>${c.fixes.length ? c.fixes.map(x => esc(x.label || x.key)).join(' + ') : 'none needed'}</td><td>${inr(c.cost || 0)}</td>
+    <td><small>${c.target === 'low' ? 'reaches LOW' : c.target === 'medium' ? 'LOW not reachable; leaves HIGH' : 'no fix set leaves HIGH here; lowest reachable risk shown'} · ${c.searched} combinations searched</small></td></tr>` : '').join('');
+  w.document.open(); w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Road Safety Audit - ${esc(cond)}</title><style>
+    body{font-family:Segoe UI,Arial,sans-serif;color:#0f172a;margin:28px;font-size:12px}h1{margin:0;font-size:22px}h2{font-size:15px;margin:22px 0 6px;border-bottom:2px solid #e2e8f0;padding-bottom:4px}
+    .sub{color:#475569;margin:4px 0 14px}.kpi{display:flex;gap:10px}.kpi div{flex:1;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px}.kpi b{font-size:20px;display:block}
+    table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #e2e8f0;padding:5px 6px;text-align:left;vertical-align:top}th{background:#f1f5f9;font-size:11px}
+    .b{font-size:10px;font-weight:700;padding:1px 6px;border-radius:9px;color:#fff}.b.high{background:#dc2626}.b.medium{background:#d97706}.b.low{background:#16a34a}
+    small{color:#64748b}.note{background:#f8fafc;border-left:3px solid #2563eb;padding:6px 10px;color:#334155}.bar{height:4px;background:linear-gradient(90deg,#ef4444,#f59e0b,#22c55e);margin:10px 0 16px;border-radius:2px}
+    @media print{body{margin:12mm}button{display:none}}</style></head><body>
+    <button onclick="print()" style="float:right;padding:6px 12px">🖨 Print / Save as PDF</button>
+    <h1>🚦 Road Safety Audit Report</h1><div class="sub">Greater Noida demo network · conditions: <b>${esc(cond)}</b> · month ${S.month} · generated ${new Date().toLocaleString()}</div><div class="bar"></div>
+    <div class="kpi"><div><b>${d.counts.high}</b>HIGH-risk stretches</div><div><b>${d.counts.medium}</b>MEDIUM</div><div><b>${d.counts.low}</b>LOW</div>
+      <div><b>${f.roc_auc.toFixed(3)}</b>model ROC-AUC (2024 test)</div><div><b>${Math.round(f.recall * 100)}%</b>recall at alert threshold</div></div>
+    <h2>1. Top black spots (ranked by expected harm)</h2><table><tr><th>#</th><th>Stretch</th><th>Risk</th><th>Main reasons</th><th>Advised / limit km/h</th><th>Most cost-effective fix</th><th>Fixes applied</th></tr>${rows}</table>
+    <h2>2. Cheapest safe plan for the top 5 (counterfactual search)</h2><table><tr><th>#</th><th>Stretch</th><th>Band</th><th>Cheapest fix set</th><th>Cost</th><th>Result</th></tr>${plans}</table>
+    <h2>3. Method and honest limitations</h2><p class="note">Road-risk model: ${esc(m.road.best)}, isotonic-calibrated, temporal split (train 2021-22, validate 2023, test 2024), trained on <b>synthetic</b> data
+    (Indian crash-level data is not public). Severity model: ${m.severity_source === 'real' ? 'trained on <b>real UK STATS19 2024</b> crashes (class-balanced, relative score)' : 'synthetic'}.
+    Reasons are exact Shapley values. Fix costs and effects are <b>illustrative assumptions</b>. Risk is relative risk for the selected conditions, not a crash count.</p>
+    <p><small>Road Safety AI v2 · Mukund, Khushi, Ishika · Bennett University</small></p></body></html>`);
+  w.document.close(); setTimeout(() => w.print(), 500);
+}
+$('audit').onclick = auditReport;
 $('opt').onclick = async () => {
   $('planOut').innerHTML = '<span class="mute">Optimising…</span>';
   const r = await API(`/api/budget?amount_lakh=${$('budget').value}`); S.plan = r;

@@ -44,6 +44,9 @@ python tests/test_smoke.py            # 15 end-to-end tests (run after every cha
 - **🏁 Trip scorecard** at the end of every drive: score out of 100 with grade, time over the advised speed, time
   drowsy/aggressive, critical alerts, a behaviour chart and tips. The score is a simple open rule, not an ML model:
   `100 − 60 × (share of time above advised speed) − 60 × (share of time drowsy/aggressive) − 5 × (critical alerts)`.
+- **🖨 Audit report** (Authority tab, next to CSV): one click opens a printable report for the current conditions:
+  top 10 black spots with reasons, advised speed and best fix, the cheapest safe plan for the top 5, and the method and
+  limitations. Save it as PDF from the print dialog. It is built only from the app's own API answers.
 - **Header model chip** shows the live model (Hist Gradient Boosting, ROC-AUC, calibrated, severity on real UK data).
 - **UI polish:** gradient header and cards, active-tab accent, hover states, thin scrollbars, fade-in.
 - **Place search fix:** "Bennett University, Greater Noida" now resolves: the search retries without the city

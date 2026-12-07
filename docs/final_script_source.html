@@ -53,7 +53,7 @@ footer{margin-top:16px;font-size:8.5pt;color:#94a3b8;text-align:center}
   <td>ML pipeline (synthetic data, 22 features, temporal split, 5-model comparison, isotonic calibration, threshold), danger points aur alert fusion, physics (stopping distance, look-ahead), driver-behaviour AI + anomaly detection, Model Lab, DBSCAN hotspots aur Analytics, real UK STATS19 data pipeline (severity model, real black spots)</td>
   <td>"Hardcoded nahi hai" proof, physics, behaviour AI, Model Lab, hotspots, Real UK data<br><span class="small">~4.5 min</span></td></tr>
  <tr><td><span class="who K">Khushi</span></td>
-  <td>Any place mode (OpenStreetMap search + OSRM real roads), Authority tab (expected-harm ranking, Shapley explanations, cost-ranked fixes), cheapest safe plan (counterfactual), budget optimiser (0/1 knapsack), CSV export</td>
+  <td>Any place mode (OpenStreetMap search + OSRM real roads), Authority tab (expected-harm ranking, Shapley explanations, cost-ranked fixes), cheapest safe plan (counterfactual), budget optimiser (0/1 knapsack), printable audit report, CSV export</td>
   <td>Any place, Authority tab, Shapley, cheapest safe plan, budget optimiser<br><span class="small">~4 min</span></td></tr>
 </table>
 <p class="small">Viva mein har member apne hisse ke sawaal lega; doosre ka sawaal aaye to "ye part ___ ne banaya hai, wo better batayegi/batayega" bol kar pass kar sakte ho.</p>
@@ -157,6 +157,8 @@ footer{margin-top:16px;font-size:8.5pt;color:#94a3b8;text-align:center}
  <div class="say">"Aur yahan sirf Rs 4 lakh ki lighting se ye stretch HIGH se nikal jaata hai, apply karte hi map update. Raat aur heavy rain mein LOW tak sirf engineering se nahi pahunch sakte, mausam ko road fix nahi kar sakta, aur system ye khud batata hai. Isiliye infrastructure ke saath driver alerts bhi zaroori hain."</div>
  <p><span class="click">Click:</span> drawer band, Budget <b>Rs 50 lakh, Optimise, Apply this plan</b>.</p>
  <div class="say">"Sarkar ka budget limited hai. Ye <b>0/1 knapsack</b> dynamic programming hai: Rs 50 lakh mein kaunse fixes lagayein taaki poore network ka sabse zyada harm kam ho. Apply karte hi map aur ranking update. Fix costs illustrative assumptions hain."</div>
+ <p><span class="click">Time ho to, Click:</span> <b>Report</b> button (CSV ke bagal mein).</p>
+ <div class="say">"Ek click mein authority ke liye printable audit report: top black spots, kyun, kaunsa fix, aur top 5 ka sabse sasta plan. Isse PDF bana ke meeting mein le ja sakte hain."</div>
  <p class="small">Numbers thode alag dikhein to ghabrana nahi: ye month aur Reset fixes par depend karte hain. Optional: Hour 21, Clear mein #2 spot MEDIUM se LOW sirf Rs 80k ke chevron signs se.</p>
 </div>
 
@@ -191,6 +193,7 @@ footer{margin-top:16px;font-size:8.5pt;color:#94a3b8;text-align:center}
 <div class="qa"><div class="q">Q: Counterfactual explanation kya hai?</div><div class="a">"Sabse chhota badlaav jisse model ka faisla badal jaaye." Yahan: sabse sasta fixes ka combo jo stretch ko HIGH/MEDIUM se LOW kar de. Shapley batata hai kyun risky hai, counterfactual batata hai kya karein.</div></div>
 <div class="qa"><div class="q">Q: Sabse sasta kaise guarantee karte ho?</div><div class="a">Exhaustive search: 9 fixes ke saare subsets (2<sup>9</sup> = 512) ek batch mein score, phir target band tak pahunchne walon mein sabse kam cost wala. Test check karta hai ki plan ka koi bhi fix hatao to target nahi milta.</div></div>
 <div class="qa"><div class="q">Q: Budget optimiser aur counterfactual mein fark?</div><div class="a">Budget optimiser poore network ke liye (knapsack: kaunsi sadak par kya, budget ke andar). Counterfactual ek sadak ke liye, ek specific condition mein. LOW possible na ho to wo saaf bolta hai.</div></div>
+<div class="qa"><div class="q">Q: Audit report ke numbers kahan se aate hain?</div><div class="a">Wahi API jo app use karta hai: dashboard ranking, model metrics aur top 5 ke liye counterfactual search. Koi alag ya hardcoded number nahi; conditions badlo to report badal jaati hai.</div></div>
 <div class="qa"><div class="q">Q: Any place mode mein kya measure hota hai aur kya estimate?</div><div class="a">Measure: curvature (geometry se), junctions (OSRM intersections), road class (travel speed se). Estimate: lighting, potholes, median, crash history, jo OpenStreetMap mein nahi hote, unke liye us road class ki typical value.</div></div>
 
 <h2>6. Honest limitations (zaroor yaad rakho)</h2>

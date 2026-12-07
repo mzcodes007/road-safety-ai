@@ -42,8 +42,11 @@ precision 43%, Brier 0.066. Behaviour model macro-F1 0.962. Severity: synthetic 
 ## Driving HUD + trip scorecard (static/app.js)
 - HUD: speed vs advised sign, countdown to next danger point, driver state. Scorecard: `100 - 60*overFrac - 60*impairedFrac - 5*critical`, a plain rule (UI says "not an ML model").
 
+## Audit report
+- Authority tab "🖨 Report" -> `auditReport()` in app.js: printable page from /api/dashboard + /api/model + /api/counterfactual (top 5). Frontend only.
+
 ## Ideas not built yet
-- One-click printable audit report; patrol deployment optimiser
+- Patrol deployment optimiser
 - "Risk for all roads in the visible area" button (Overpass API)
 - Phone app using real camera (PERCLOS) + motion sensors
 - Validate against MoRTH state-level tables
