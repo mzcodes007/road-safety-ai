@@ -1,162 +1,172 @@
-# Road Safety AI v2: Final Evaluation Script (about 13 minutes)
+# Road Safety AI v2: Final Evaluation Script (about 15 minutes)
 
-**Teen bolne wale, time lagbhag barabar (~4-4.5 min each):**
-- **Ishika** (simple parts): problem, Driver demo + HUD + trip scorecard, 24-hour forecast, closing
-- **Mukund** (technical): "hardcoded nahi hai" ka proof (danger points + physics), behaviour AI, Model Lab, hotspots, Real UK data
-- **Khushi** (technical): Any place (real roads), Authority tab: black spots, Shapley, cheapest safe plan, budget
+**Teen bolne wale, time lagbhag barabar (~5 min each):**
+- **Ishika** (simple parts): intro screen + problem, Ask Road AI, Driver demo + AI dashcam + HUD + trip scorecard, 24-hour forecast, closing
+- **Mukund** (technical): "hardcoded nahi hai" ka proof (danger points + physics), behaviour AI, Model Lab + AI Playground, hotspots, Real UK data
+- **Khushi** (technical): Any place + AI scan of real roads, Authority tab: Shapley, cheapest safe plan, budget, patrol deployment, report
 
 > **Demo se 5 min pehle:**
-> 1. `venv\Scripts\activate` → `python app.py` → browser mein http://127.0.0.1:5000
-> 2. Volume ON (voice alerts). Browser zoom 100%, window full screen.
-> 3. Authority tab mein **Reset fixes** dabao (purane fixes saaf).
-> 4. Top bar: **Hour = 23**, **Weather = Heavy rain**, **Weekend ✔**.
-> Internet na ho to bhi chalega: live weather, forecast ka asli mausam aur Any place band honge, baaki sab offline hai (screen par likha aata hai).
+> 1. `venv\Scripts\activate` → `python app.py` → browser mein **http://127.0.0.1:5000/?intro=1** (intro screen ke saath khulega)
+> 2. Volume ON (voice alerts). Browser zoom 100%, window full screen. Mic chahiye to browser ko mic permission de do (warna text type karna).
+> 3. Intro par **🚀 Launch the dashboard** dabao → Authority tab mein **Reset fixes** dabao (purane fixes saaf) → page refresh karke wapas `/?intro=1` khol do.
+> 4. Internet na ho to bhi chalega: live weather, forecast ka asli mausam, Any place aur live road scan band honge (scan saved OSM snapshot se chalega agar woh bana hai), baaki sab offline hai, aur screen par saaf likha aata hai.
 
 ---
 
-## 1. ISHIKA: Problem aur solution (0:00 to 1:15)
+## 1. ISHIKA: Intro screen, problem aur solution (0:00 to 1:15)
 
-"Good morning sir. Humara project hai **Road Safety AI**. MoRTH ki 2022 report ke hisaab se India mein ek saal mein lagbhag 4.6 lakh road accidents hue aur 1.68 lakh logon ki maut hui. Matlab har ghante karib 19 log.
+**Screen par:** intro page khula hai, numbers gin rahe hain.
 
-Zyaadatar accidents kuch hi jagahon par baar-baar hote hain, inhe **black spots** kehte hain. Jaise college ke paas ek tight mod ho jahan raat ko light nahi hai.
+"Good morning sir. Humara project hai **Road Safety AI**. Screen par jo numbers chal rahe hain, wo MoRTH ki 2022 report ke hain: India mein ek saal mein lagbhag **4.6 lakh road accidents** aur **1.68 lakh maut**, yaani har ghante karib **19 log**, ya lagbhag har 3 minute mein ek. Neeche timer dikha raha hai ki ye page kitni der se khula hai.
 
-Humara system teen logon ki madad karta hai:
-1. **Driver**: khatarnak jagah aane se *pehle* voice alert, English aur Hindi mein, aur ek safer route.
-2. **Traffic authority**: kaunsi sadak sabse khatarnak hai, kyun hai, aur kam budget mein kya theek karein.
-3. **Analyst**: poora model evaluation.
+Zyaadatar accidents kuch hi jagahon par baar-baar hote hain, inhe **black spots** kehte hain. Humara system teen logon ki madad karta hai: **driver** (khatarnak jagah se pehle voice alert aur safer route), **traffic authority** (kaunsi sadak khatarnak, kyun, aur kam budget mein kya theek karein, police kahan khadi karein), aur **analyst** (poora model evaluation).
 
-Ek baat hum pehle hi saaf bata dein: road-risk model **synthetic data** par trained hai, kyunki India ka crash-level data public nahi hai. Lekin crash kitna gambhir hoga (severity), wo model **asli UK sarkari data ke 1 lakh crashes** par trained hai. Ye sab app mein likha hai."
+Ek baat pehle hi saaf: road-risk model **synthetic data** par trained hai, kyunki India ka crash-level data public nahi hai. Crash kitna gambhir hoga (severity), wo model **asli UK sarkari data ke 1 lakh crashes** par trained hai. Ye sab app mein likha hai."
 
-## 2. ISHIKA: Driver demo + HUD + scorecard (1:15 to 3:30)
+**Click:** **🚀 Launch the dashboard** (intro band).
 
-**Click:** Driver tab. Route planner mein **Pari Chowk → Bennett University** pehle se hai → **Plan**.
+## 2. ISHIKA: Ask Road AI (1:15 to 2:00)
 
-"Do route milte hain: **Fastest** aur **Safest**. Jaise Google Maps sabse tez rasta batata hai, hum sabse *surakshit* rasta bhi batate hain."
+**Click:** upar header mein **Ask Road AI** box (ya 🎙️ mic). Type ya bolo:
+`raat 11 baje weekend pe tez baarish mein Pari Chowk se Bennett ka safe rasta`
 
-**Click:** **Fastest** card. Map par laal **⚠1, ⚠2** dikhao, aur neeche ki list.
+"Driver ko menu dhoondhna nahi padta. Hinglish mein bolo, aur app khud samajhta hai: **time 23:00, weather heavy rain, weekend, route Pari Chowk se Bennett, safest**. Dekhiye top bar khud set ho gaya aur route plan ho gaya, aur jawab bol kar bhi batata hai.
 
-"Ye laal number wale nishaan **danger points** hain. Gaadi **sirf yahin** bolegi, baaki raste chup rahegi. Peele dots sirf screen par caution hain, unpar voice nahi aati."
+Imaandaari se: ye **LLM nahi hai**, ek rule-based keyword parser hai jo English aur Roman Hinglish samajhta hai. Isliye ye **offline** chalta hai aur kabhi galat cheez invent nahi karta. Jo samajh aaya wahi neeche likha aata hai."
 
-**Click:** Demo speed **10×** → **▶ Start**.
+*(Aur commands, time ho to: `sabse khatarnak sadak kaunsi hai`, `police kahan khadi karein`.)*
 
-"Dekhiye, gaadi ka muh bhi usi taraf hai jidhar wo ja rahi hai."
-*(Voice aaye tab:)* "Danger point 1 se pehle alert aaya, aur reason bhi bataya: jaise weather ya history of accidents."
+## 3. ISHIKA: Driver demo + AI dashcam + HUD + scorecard (2:00 to 4:15)
 
-**Dikhao:** map par neeche-left **HUD** (car ke dashboard jaisa).
-"Ye driver ka dashboard hai: gaadi ki speed aur saath mein **advised speed ka sign**. Speed zyada ho to number laal ho jaata hai. Neeche bar batata hai **agla danger point kitni door hai**, aur andar pahunchte hi likha aata hai **IN DANGER ZONE**."
+**Click:** **Fastest** route card. Map par laal **⚠1, ⚠2** dikhao, aur neeche ki list.
 
-**Click:** top bar mein **EN ke bagal wala Hindi button** dabao. Agle danger point par Hindi voice aayegi.
-"Hindi mein bhi, taaki har driver samajh sake."
+"Do route milte hain: Fastest aur Safest. Ye laal number wale nishaan **danger points** hain. Gaadi **sirf yahin** bolegi, baaki raste chup rahegi. Peele dots sirf screen par caution hain."
 
-*(Gaadi Bennett pahunche to:)* **🏁 Trip scorecard** apne aap khulta hai.
-"Jaise cricket match ke baad scorecard aata hai, waise hi har trip ke baad driver ka **safety score** 100 mein se. Kitna time advised speed se upar chale, kitna time thake/aggressive the, kitne critical alerts aaye. Formula screen par likha hai, ye simple rule hai, ML model nahi. Neeche tips bhi milti hain." → **Close**.
+**Click:** **🎥 Dashcam** tick → Demo speed **10×** → **▶ Start**.
 
-## 3. ISHIKA: 24-ghante ka risk forecast (3:30 to 4:15)
+"Ye **AI dashcam view** hai: driver ki nazar se aage ki sadak. Sadak ke kinaare ki lines ka rang model ka risk band hai (hara, peela, laal), aur danger point se pehle upar **⚠ sign board** aata hai ki kitne metre door hai. Raat hai to aasmaan andhera, baarish hai to baarish dikhti hai. Danger zone ke andar screen laal flash karti hai.
+Imaandaari se: ye **asli camera nahi** hai, route ki geometry aur model ke bands ka visualisation hai."
 
-**Click:** Reset. Driver tab mein **🔮 Next 24 h risk forecast** card → **▶ Play on map**.
+*(Voice aaye tab:)* "Danger point 1 se pehle alert aaya, aur reason bhi bataya, jaise weather ya history of accidents. Gaadi ka muh bhi usi taraf hai jidhar wo ja rahi hai."
 
-"Jaise weather app batata hai ki kal baarish hogi, waise hi ye batata hai ki **agle 24 ghante mein kaunsi sadak kab khatarnak hogi**. Mausam asli forecast se aata hai (Open-Meteo), aur har ghante ke liye humara AI har sadak ka risk nikalta hai. Map par ghante-ghante rang badal rahe hain. Neeche likha hai sabse khatarnak ghanta kaunsa hai aur travel ke liye sabse safe ghanta kaunsa."
+**Dikhao:** map par **HUD**. "Ye driver ka dashboard hai: speed ke saath **advised speed ka sign**, speed zyada ho to laal. Neeche bar: **agla danger point kitni door hai**, andar pahunchte hi **IN DANGER ZONE**."
+
+**Click:** top bar mein **EN ke bagal wala Hindi button**. "Hindi mein bhi, taaki har driver samajh sake."
+
+*(Gaadi Bennett pahunche to:)* **🏁 Trip scorecard** khulta hai.
+"Jaise cricket match ke baad scorecard, waise har trip ke baad driver ka **safety score** 100 mein se. Formula screen par likha hai, ye simple rule hai, ML model nahi." → **Close**.
+
+## 4. ISHIKA: 24-ghante ka risk forecast (4:15 to 5:00)
+
+**Click:** Reset. Driver tab mein **🔮 Next 24 h risk forecast** → **▶ Play on map**.
+
+"Jaise weather app batata hai ki kal baarish hogi, waise hi ye batata hai ki **agle 24 ghante mein kaunsi sadak kab khatarnak hogi**. Mausam asli forecast se aata hai (Open-Meteo), aur har ghante humara AI har sadak ka risk nikalta hai. Neeche likha hai sabse khatarnak ghanta aur travel ke liye sabse safe ghanta."
 *(Internet na ho to card par likha aata hai ki forecast nahi mila aur chuna hua weather use ho raha hai.)*
 
 ---
 
-## 4. MUKUND: "Ye hardcoded nahi hai" (4:15 to 6:30)
+## 5. MUKUND: "Ye hardcoded nahi hai" (5:00 to 6:45)
 
 "Sir, pichli baar lag sakta tha ki alerts hardcoded hain, isliye ab hum dikhate hain ki voice **kab aur kyun** bolti hai.
-
 1. Model har road stretch ki **accident probability** nikalta hai, abhi ke ghante, mausam aur weekend ke hisaab se.
-2. Jo stretch **HIGH** band mein hai, wahi **danger point** banta hai. Do HIGH stretch saath-saath hon to ek hi zone banta hai, aur ek hi baar bolta hai.
-3. Medium stretch par sirf screen par caution aata hai."
+2. Jo stretch **HIGH** band mein hai, wahi **danger point** banta hai. Do HIGH stretch saath hon to ek hi zone, ek hi alert.
+3. Medium stretch par sirf screen par caution."
 
 **Click (proof):** Top bar mein **Hour = 13, Weather = Clear**.
 "Dopahar, saaf mausam: list mein likha hai **No danger points**, gaadi chup rahegi."
 
-**Click:** **Hour = 23, Weather = Heavy rain** wapas karo.
-"Raat aur baarish: danger points wapas aa gaye. Raasta wahi hai, sirf conditions badli. Hardcoded hota to ye nahi badalta. Ye humare automated test mein bhi check hota hai."
+**Click:** **Hour = 23, Weather = Heavy rain** wapas.
+"Raat aur baarish: danger points wapas. Raasta wahi, sirf conditions badli. Hardcoded hota to ye nahi badalta. Ye automated test mein bhi check hota hai."
 
-**Physics:** "Alert *kitni door* pehle aaye, ye bhi physics se nikalta hai:
-**Stopping distance = v × reaction time + v² / (2·μ·g)**.
-Baarish mein friction μ 0.70 se 0.35 ho jaata hai, stopping distance badhti hai, isliye alert aur pehle aata hai. Neeche stopping distance aur look-ahead live dikh rahe hain."
+**Physics:** "Alert *kitni door* pehle aaye, ye physics se: **Stopping distance = v × reaction time + v² / (2·μ·g)**. Baarish mein friction μ 0.70 se 0.35 ho jaata hai, stopping distance badhti hai, isliye alert aur pehle aata hai."
 
 **Click:** Driver state **😴 Drowsy** → Start.
-"Behaviour AI 9 sensor features dekhta hai: PERCLOS (aankh kitni der band), yawns, lane deviation, harsh braking. Sensors abhi **simulated** hain. Drowsy hone par **ek baar** driver warning aati hai, aur drowsy driver HIGH danger point par aaye to alert **CRITICAL** ho jaata hai. Ise **alert fusion** kehte hain."
+"Behaviour AI 9 sensor features dekhta hai: PERCLOS (aankh kitni der band), yawns, lane deviation, harsh braking. Sensors abhi **simulated** hain. Drowsy driver HIGH danger point par aaye to alert **CRITICAL** ho jaata hai: ise **alert fusion** kehte hain."
 
-## 5. MUKUND: Model Lab + hotspots + Real UK data (6:30 to 9:00)
+## 6. MUKUND: Model Lab + AI Playground (6:45 to 8:45)
 
-**Click:** 🧠 Model Lab.
+**Click:** 🧠 Model Lab. Sabse upar **🧪 AI Playground** card.
 
-"Humne 5 models compare kiye: Logistic Regression baseline, Random Forest, Extra Trees, Hist Gradient Boosting aur Neural Net.
-- **Temporal split**: 2021-22 par train, 2023 par validate, 2024 par test. Future ka data training mein nahi gaya.
-- Winner: **Hist Gradient Boosting**. 2024 test par ROC-AUC **0.912**, PR-AUC **0.689** (baseline 0.675), recall **84%**, precision **43%**.
+"Ye **AI Playground** hai: hum khud ek sadak banate hain aur model ko live sochte hue dekhte hain. Ye wahi model hai jo poora app use karta hai, aur neeche wahi exact Shapley explanation."
+
+**Click:** **🎓 College gate at night** preset.
+"Tight mod, bheed, street light nahi, school zone, raat 11 baje heavy rain: model bolta hai **HIGH, lagbhag 97%**. Advised speed sirf 40 km/h."
+
+**Click:** **🔧 Fix it: lights + median + resurface**.
+"Lights lagaye, median banaya, sadak theek ki, phir bhi **HIGH hi** hai (~96%). Kyun? Shapley bars dekhiye: raat aur heavy rain ka hissa sabse bada hai. Model imaandaar hai: mausam ko engineering theek nahi kar sakti. Ye wahi baat hai jo Authority tab mein bhi aayegi."
+
+**Click:** top bar **Hour = 13, Weather = Clear** → (playground update) "Dopahar saaf mausam mein wahi fixed sadak **LOW** (~8%)." Phir **🛣️ Good expressway** preset dikhao (LOW), aur wapas **Hour = 23, Heavy rain** kar do. Neeche **24-ghante ka curve** bhi dikhao: raat mein risk upar.
+
+"Ab models ki baat. Humne 5 models compare kiye: Logistic Regression, Random Forest, Extra Trees, Hist Gradient Boosting aur Neural Net.
+- **Temporal split**: 2021-22 train, 2023 validate, 2024 test. Future ka data training mein nahi gaya.
+- Winner **Hist Gradient Boosting**: 2024 test par ROC-AUC **0.912**, PR-AUC **0.689** (baseline 0.675), recall **84%**, precision **43%**.
 - Accidents rare hain (13%), isliye accuracy nahi, **PR-AUC** se model chuna.
-- Threshold aisa rakha ki 85% khatarnak cases pakde jaayein: ek khatarnak sadak miss karna ek extra alarm se zyada mehenga hai.
 - **Isotonic calibration**: model 30% bole to sach mein lagbhag 30% ho."
 
-**Click:** 📊 Analytics. Map ke layer box mein **Hotspot clusters (DBSCAN)** on karo.
-"Purane crashes par **DBSCAN** clustering se hotspots nikale. Raat, weekend aur monsoon mein accidents zyada hain. Ye data synthetic hai, upar label laga hai."
+## 7. MUKUND: Hotspots + Real UK data (8:45 to 10:00)
 
-**Click:** Analytics mein **🇬🇧 Real UK data (STATS19)**.
-"Ab **asli data**: UK Department for Transport ka STATS19, 2024 ke **1,00,924 police-reported crashes**, jinme 1,502 fatal. Isse humne **severity model** train kiya jo app ab use karta hai: macro-F1 **0.315**, baseline 0.288, fatal crashes ka 52% recall. Number chhota lagta hai, par sirf road, time aur mausam se severity predict karna mushkil hai, aur hum jo aaya wahi bata rahe hain.
+**Click:** 📊 Analytics. Layer box mein **Hotspot clusters (DBSCAN)** on.
+"Purane crashes par **DBSCAN** se hotspots. Ye data synthetic hai, upar label laga hai."
 
-**Dekhiye light condition wala chart:** andhere mein bina street light ke **4.6% crashes fatal**, din mein sirf **1.25%**. Yaani lagbhag 3.7 guna. Isiliye Authority tab LED lighting recommend karta hai."
-
-**Scroll:** London ka map.
-"Yahan asli data par DBSCAN: 150 metre ke andar ek saal mein 6 ya zyada serious/fatal crashes = black spot. Ye MoRTH ke rule (500 metre, 3 saal, 5 crashes) ke kareeb hai. London mein **11 asli black spots** mile."
+**Click:** **🇬🇧 Real UK data (STATS19)**.
+"Ab **asli data**: UK ka STATS19, 2024 ke **1,00,924 police-reported crashes**, jinme 1,502 fatal. Isse humne **severity model** train kiya jo app use karta hai: macro-F1 **0.315** (baseline 0.288), fatal recall 52%. Light wala chart: andhere mein bina street light ke **4.6% crashes fatal**, din mein **1.25%**, lagbhag 3.7 guna. Isiliye Authority tab LED lighting recommend karta hai. London mein asli data par DBSCAN se **11 black spots** mile."
 
 ---
 
-## 6. KHUSHI: Any place: asli sadkein (9:00 to 10:00)
+## 8. KHUSHI: Any place + AI scan of real roads (10:00 to 11:15)
 
 **Click:** Driver tab → **🌍 Any place (real roads)** → **Plan on real roads**.
+"Demo network ke alawa **kisi bhi asli jagah** ka route: OpenStreetMap se jagah, OSRM se asli road route, ~500 metre ke tukde, har tukde ka AI risk. Danger points yahan bhi wahi rule."
 
-"Demo network ke alawa hum **kisi bhi asli jagah** ka route le sakte hain. OpenStreetMap se jagah dhoondhte hain, OSRM se asli road route aata hai. Har route ~500 metre ke tukdon mein kaata jaata hai, aur har tukde ka AI risk nikalta hai. Danger points yahan bhi wahi rule follow karte hain.
-Imaandaari se: asli sadak par **curvature, junctions aur road class measure** hote hain; lighting, potholes aur crash history **estimate** hote hain."
-*(Internet na ho to: "Ye feature internet maangta hai, demo network offline backup hai.")*
+**Click:** map par **🛰️ AI-scan roads in view** button (Greater Noida dikh raha ho).
+"Ab sirf ek route nahi, **screen par dikh rahi har asli sadak** ko AI scan karta hai. OpenStreetMap (Overpass API) se saari sadkein aati hain, har sadak ~400 metre ke tukdon mein katti hai, har tukde ka **curvature, junctions aur road class measure** hota hai, aur model har tukde ko rang deta hai. Neeche badge batata hai kitne km scan hue aur kitne HIGH. Map zyada zoomed-out ho to beech ka ~5×5 km scan karta hai, dashed box mein.
+Imaandaari se: lighting, potholes aur crash history **estimate** hain (OSM mein street-light tag ho to wo use hota hai). Internet na ho to saved snapshot se chalta hai, aur badge par likha aata hai."
 
 **Click:** wapas **🧪 Demo network**.
 
-## 7. KHUSHI: Authority tab (10:00 to 12:45)
+## 9. KHUSHI: Authority tab (11:15 to 13:45)
 
 **Click:** 🏛️ Authority.
+"Ye traffic police ya NHAI ke liye hai. Black spots **expected harm** se rank hote hain: accident ki probability × kitna gambhir hoga (severity asli UK data wale model se)."
 
-"Ye traffic police ya NHAI ke liye hai. Black spots **expected harm** se rank hote hain: accident ki probability × kitna gambhir hoga. 'Kitna gambhir' wala hissa asli UK crash data par trained model se aata hai."
+**Click:** **#1** black spot → **Explain**.
+"Ye **Shapley values** hain, game theory se. 12 factor groups ke saare 4,096 combinations try karke nikalta hai ki har factor ne risk kitna badhaya. Laal = badhaya, hara = ghataya."
 
-**Click:** **#1** black spot par **Explain**.
+**Click:** **🎯 Find cheapest safe plan**. (#1 par raat + heavy rain mein: ₹32 lakh lagake bhi HIGH hi.)
+"Ye **counterfactual explanation** hai: *sabse kam paise mein kya badlein ki sadak safe ho jaaye?* Saare fix combinations try karke sabse sasta chunta hai. Is #1 spot par imaandaar jawab: road fix se bhi HIGH hi rehta hai, wahi jo Playground mein dikha."
 
-"Ye **Shapley values** hain, game theory se. 12 factor groups ke saare 4,096 combinations try karke nikalta hai ki har factor ne risk kitna badhaya. Laal = risk badhaya, hara = ghataya. Matlab AI *kahan* ke saath *kyun* bhi batata hai."
+**Click:** drawer band → **#5** → Explain → **🎯 Find cheapest safe plan** (HIGH → MEDIUM, sirf **LED street lighting ₹4 lakh**) → **Apply this plan**.
+"Yahan sirf ₹4 lakh ki lighting se stretch HIGH se nikal jaata hai, aur map turant update hota hai."
 
-**Click:** neeche **🎯 Find cheapest safe plan**. (#1 par raat + heavy rain mein jawab aata hai: ₹32 lakh lagake bhi HIGH se bahar nahi nikalta.)
+**Click:** drawer band → Budget **₹50 lakh → Optimise → Apply this plan**.
+"Budget limited hai. Ye **0/1 knapsack** dynamic programming hai: ₹50 lakh mein kaunse fixes lagayein taaki poore network ka sabse zyada harm kam ho. Fix costs illustrative assumptions hain."
+*(Numbers thode alag dikhein to ghabrana nahi: ye month aur Reset fixes par depend karte hain.)*
 
-"Ye **counterfactual explanation** hai. Sawaal hai *'sabse kam paise mein kya badlein ki ye sadak safe ho jaaye?'* System saare fix combinations try karta hai (yahan 256) aur sabse sasta combo chunta hai. Is #1 spot par imaandaar jawab hai: road fix se bhi ye HIGH hi rehta hai."
+## 10. KHUSHI: Patrol deployment (13:45 to 14:45)
 
-**Click:** drawer band karo → **#5** black spot → Explain → **🎯 Find cheapest safe plan**. (Yahan aata hai: HIGH → MEDIUM, sirf **LED street lighting ₹4 lakh**.)
+**Click:** Authority mein **🚓 Patrol & ambulance deployment** card: **Units 3, Reach within 2 min** → **🚓 Deploy**.
 
-"Aur yahan sirf ₹4 lakh ki lighting se ye stretch HIGH se nikal jaata hai. **Apply this plan** dabao, map turant update hota hai."
+"Road fix mein mahine lagte hain, lekin **aaj raat** ke liye police aur ambulance kahan khadi karein? Map par 🚓 units aa gaye, aur har unit ke ghere mein wo sadkein hain jahan wo **2 minute mein** pahunch sakti hai (speed limit par, Dijkstra se).
+Ye **maximum coverage** problem hai. Humne har possible jagah ka combination try kiya: 30 junctions mein se 3 = **4,060 placements**, exhaustive search, isliye ye exact best hai. Result: network ke expected harm ka lagbhag **62% cover**, jabki random jagah khadi karne par sirf **~34%**. Greedy method bhi compare kiya, wo optimum ka ~99.7% deta hai."
 
-**Bolna (honest point):** "Raat aur heavy rain mein LOW tak sirf engineering se nahi pahunch sakte, mausam ko road fix nahi kar sakta. Ye system khud saaf batata hai. Isiliye infrastructure ke saath driver alerts bhi zaroori hain."
-*(Optional, agar examiner pooche: Hour 21, Weather Clear karke #2 spot par try karo: MEDIUM se LOW sirf ₹80k ke chevron signs se.)*
-*(Numbers thode alag dikhein to ghabrana nahi: ye abhi ke month aur Reset fixes par depend karte hain.)*
-
-**Click:** drawer band karo → Budget **₹50 lakh → Optimise → Apply this plan**.
-
-"Sarkar ka budget limited hai. Ye **0/1 knapsack** dynamic programming hai: ₹50 lakh mein kaunse fixes lagayein taaki poore network ka sabse zyada harm kam ho. Plan apply karte hi map aur ranking update hote hain. Fix costs illustrative assumptions hain."
-
-*(Time ho to:)* **Click:** **🖨 Report**. "Ek click mein authority ke liye printable audit report: top black spots, kyun, kaunsa fix, aur top 5 ka sabse sasta plan. Isse PDF bana ke meeting mein le ja sakte hain."
+*(Time ho to:)* **Click:** **🖨 Report**. "Ek click mein printable audit report: top black spots, kyun, kaunsa fix, aur top 5 ka sabse sasta plan."
 
 ---
 
-## 8. ISHIKA: Closing (12:45 to 13:15)
+## 11. ISHIKA: Closing (14:45 to 15:15)
 
-"Sir, summary: humara system **predict** karta hai (kahan aur kab khatra hai, agle 24 ghante tak), **explain** karta hai (kyun), **alert** karta hai (sirf asli danger points par), aur **plan** karta hai (kam budget mein sabse zyada fayda).
+"Sir, summary: humara system **predict** karta hai (kahan aur kab khatra hai, agle 24 ghante tak, kisi bhi asli sadak par), **explain** karta hai (kyun, aur Playground mein live), **alert** karta hai (sirf asli danger points par, Hindi mein bhi, dashcam ke saath), aur **plan** karta hai (kam budget mein fixes, aaj raat ke liye patrol).
 
-Limitations hum maante hain: road-risk model synthetic data par hai (severity model asli UK data par), driver sensors simulated hain, aur fix costs assumption hain.
+Limitations hum maante hain: road-risk model synthetic data par hai (severity asli UK data par), driver sensors simulated hain, fix costs assumption hain, Ask Road AI keyword parser hai, aur dashcam visualisation hai, camera nahi.
 Aage: iRAD jaisa asli Indian crash data, phone camera se asli drowsiness detection, aur MoRTH ke tables se validation. Thank you!"
 
 ---
 
 ### Agar kuch atak jaaye
 - **Voice nahi aayi:** "Browser ka speech engine hai. Alert banner aur Alert log mein dikh raha hai."
-- **Internet gaya:** "Live weather, forecast ka mausam aur Any place online features hain; core AI, routing, danger points aur alerts offline chalte hain."
+- **Mic kaam nahi kar raha:** wahi command box mein type kar do.
+- **Internet gaya:** "Live weather, forecast ka mausam, Any place aur live scan online features hain; core AI, routing, danger points, alerts, Playground aur patrol offline chalte hain."
+- **Scan slow / error:** "OpenStreetMap ka public server busy hai", aur aage badh jao.
 - **Page atka:** F5 (refresh). Server ko kuch nahi hota.
 
 ---
@@ -206,3 +216,39 @@ Aage: iRAD jaisa asli Indian crash data, phone camera se asli drowsiness detecti
 ### F. Audit report (Khushi)
 1. **Q: Report ke numbers kahan se aate hain?**
    A: Wahi API jo app use karta hai: dashboard ranking, model metrics aur top 5 ke liye counterfactual search. Koi alag ya hardcoded number nahi; conditions badlo to report badal jaati hai.
+
+### G. Intro screen + Ask Road AI (Ishika)
+1. **Q: Intro ke numbers kahan se hain?**
+   A: MoRTH ki "Road Accidents in India 2022" report: 4,61,312 accidents, 1,68,491 maut. 1,68,491 / 365 / 24 = karib 19 maut har ghante, yaani lagbhag har 3 minute mein ek.
+2. **Q: Ask Road AI kya ChatGPT jaisa hai?**
+   A: Nahi. Ye rule-based keyword parser hai (`nlu.py`): "baje/pm/raat" se time, "tez baarish/kohra" se weather, "X se Y" se route, "police/khatarnak/scan" se action. LLM nahi hai, isliye offline chalta hai aur kuch invent nahi karta; jo samjha wahi screen par likhta hai.
+3. **Q: Voice input kaise?**
+   A: Browser ka Web Speech API (en-IN). Bola hua text wahi parser padhta hai, aur jawab speechSynthesis se bolta hai.
+
+### H. AI dashcam (Ishika simple, Mukund technical)
+1. **Q: Kya ye asli camera hai?**
+   A: Nahi. Route ki geometry (aage ke 600 m points) ko perspective projection se canvas par banate hain. Kinaare ki lines ka rang model ka band hai, sign boards danger points hain. Asli camera aage ka kaam hai.
+2. **Q: Raat aur baarish kaise dikhte hain?**
+   A: Top bar ki conditions se: hour raat ka ho to andhera aasmaan, heavy rain/fog ho to baarish ki lines ya dhund. Yaani wahi conditions jo model ko di gayi hain.
+
+### I. AI Playground (Mukund)
+1. **Q: Playground ka model alag hai kya?**
+   A: Nahi, wahi calibrated Hist Gradient Boosting jo poora app use karta hai (`POST /api/whatif`). Sliders se road attributes aate hain, top bar se conditions, aur wahi exact Shapley (4,096 coalitions) aur severity model chalte hain. Test check karta hai ki playground aur network ka score same hai.
+2. **Q: Fix karne ke baad bhi HIGH kyun?**
+   A: Raat 11 baje heavy rain mein sabse bada Shapley hissa weather aur time ka hai. Road fix sirf road wale factors badalta hai. Dopahar clear mein wahi sadak LOW ho jaati hai. Isliye infrastructure ke saath driver alerts zaroori hain.
+
+### J. AI scan of real roads (Khushi)
+1. **Q: Scan mein kya measure hota hai?**
+   A: OpenStreetMap Overpass API se har sadak ki geometry aati hai. Usse curvature (mod), junctions (do ya zyada sadkon ke common nodes), road class (highway tag) aur, agar ho, street-light (`lit` tag) measure hote hain. Potholes, traffic, crash history us road class ki typical value se estimate hote hain.
+2. **Q: Internet na ho ya Overpass down ho to?**
+   A: 3 public mirrors try karte hain chhote timeouts ke saath; sab fail hon to saved OSM snapshot (Pari Chowk se Bennett ka area) use hota hai, aur badge par likha aata hai. Snapshot ke bahar ho to saaf error message.
+3. **Q: Bahut bada area kyun nahi?**
+   A: Public server par load na pade aur scan jaldi ho, isliye max ~6×6 km; zyada zoomed-out ho to beech ka 5×5 km scan hota hai.
+
+### K. Patrol deployment (Khushi)
+1. **Q: Ye kaunsi problem hai?**
+   A: Maximum coverage location problem: k units aise rakho ki T minute mein pahunchne layak sadkon ka total expected harm sabse zyada ho. Travel time Dijkstra se, speed limit par.
+2. **Q: Optimal kaise pata?**
+   A: Exhaustive search: 30 junctions mein se 3 = 4,060 combinations, sab try kiye (bitmask se fast). Greedy bhi chalaya (theory mein kam se kam 63% of optimum, yahan ~99.7%) aur random baseline (~34% vs ~62%). Test chhote k par brute force se check karta hai.
+3. **Q: Asli police ke liye?**
+   A: Harm synthetic-trained model se hai aur travel speed limit par maana hai (traffic nahi). Idea dikhata hai; asli use ke liye live traffic aur asli crash data chahiye.

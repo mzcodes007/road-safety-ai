@@ -40,32 +40,34 @@ footer{margin-top:16px;font-size:8.5pt;color:#94a3b8;text-align:center}
  <div><span class="logo"></span><h1 style="display:inline;vertical-align:middle">Road Safety AI v2</h1></div>
  <div class="sub" style="margin-top:6px">Black-spot prediction &middot; Driver alerts &middot; Authority planning &mdash; Final Evaluation Script + Viva Guide</div>
  <div class="meta"><span>B.Tech AI/ML Team Project</span><span>Bennett University, Greater Noida</span>
-  <span>Team: <b>Mukund</b> &middot; <b>Khushi</b> &middot; <b>Ishika</b></span><span>Duration: ~13 min</span></div>
+  <span>Team: <b>Mukund</b> &middot; <b>Khushi</b> &middot; <b>Ishika</b></span><span>Duration: ~15 min</span></div>
 </div>
 
 <h2>1. Team roles: kisne kya sambhala hai</h2>
 <table>
  <tr><th style="width:15%">Member</th><th style="width:43%">App ke kaunse hisse ki zimmedari (demo + viva)</th><th>Presentation mein kya bolega</th></tr>
  <tr><td><span class="who I">Ishika</span></td>
-  <td>Problem aur user research, Driver tab ka flow (route planner, fastest vs safest, drive simulation, English/Hindi voice alerts), driving HUD, trip scorecard, live weather, 24-hour risk forecast, closing aur limitations</td>
-  <td>Intro (problem + solution), Driver demo + HUD + trip scorecard, 24h forecast, Closing<br><span class="small">~4.5 min</span></td></tr>
+  <td>Problem aur user research, intro screen (MoRTH 2022 numbers), <b>Ask Road AI</b> (Hinglish/English voice + text commands), Driver tab ka flow (route planner, fastest vs safest, drive simulation, English/Hindi voice alerts), <b>AI dashcam</b> view, driving HUD, trip scorecard, live weather, 24-hour risk forecast, closing aur limitations</td>
+  <td>Intro screen + problem, Ask Road AI, Driver demo + dashcam + HUD + scorecard, 24h forecast, Closing<br><span class="small">~5 min</span></td></tr>
  <tr><td><span class="who M">Mukund</span></td>
-  <td>ML pipeline (synthetic data, 22 features, temporal split, 5-model comparison, isotonic calibration, threshold), danger points aur alert fusion, physics (stopping distance, look-ahead), driver-behaviour AI + anomaly detection, Model Lab, DBSCAN hotspots aur Analytics, real UK STATS19 data pipeline (severity model, real black spots)</td>
-  <td>"Hardcoded nahi hai" proof, physics, behaviour AI, Model Lab, hotspots, Real UK data<br><span class="small">~4.5 min</span></td></tr>
+  <td>ML pipeline (synthetic data, 22 features, temporal split, 5-model comparison, isotonic calibration, threshold), danger points aur alert fusion, physics (stopping distance, look-ahead), driver-behaviour AI + anomaly detection, Model Lab, <b>AI Playground</b> (what-if road builder, same model + exact Shapley), DBSCAN hotspots aur Analytics, real UK STATS19 data pipeline (severity model, real black spots)</td>
+  <td>"Hardcoded nahi hai" proof, physics, behaviour AI, Model Lab + AI Playground, hotspots, Real UK data<br><span class="small">~5 min</span></td></tr>
  <tr><td><span class="who K">Khushi</span></td>
-  <td>Any place mode (OpenStreetMap search + OSRM real roads), Authority tab (expected-harm ranking, Shapley explanations, cost-ranked fixes), cheapest safe plan (counterfactual), budget optimiser (0/1 knapsack), printable audit report, CSV export</td>
-  <td>Any place, Authority tab, Shapley, cheapest safe plan, budget optimiser<br><span class="small">~4 min</span></td></tr>
+  <td>Any place mode (OpenStreetMap search + OSRM real roads), <b>AI scan of real roads</b> (Overpass + snapshot fallback), Authority tab (expected-harm ranking, Shapley explanations, cost-ranked fixes), cheapest safe plan (counterfactual), budget optimiser (0/1 knapsack), <b>patrol deployment</b> (exact max-coverage search), printable audit report, CSV export</td>
+  <td>Any place + AI scan, Authority tab, Shapley, cheapest safe plan, budget, patrol deployment, report<br><span class="small">~5 min</span></td></tr>
 </table>
 <p class="small">Viva mein har member apne hisse ke sawaal lega; doosre ka sawaal aaye to "ye part ___ ne banaya hai, wo better batayegi/batayega" bol kar pass kar sakte ho.</p>
 
 <h2>2. App ek nazar mein (poora app)</h2>
 <table>
  <tr><th style="width:18%">Tab</th><th>Kya hai</th></tr>
+ <tr><td><b>Intro + Ask</b></td><td>Pehli baar khulne par <b>intro screen</b> (MoRTH 2022 numbers, kya karta hai, tech stack). Header mein <b>Ask Road AI</b>: Hinglish/English mein bolo ya type karo, app conditions set karke route/drive/black spot/patrol/scan/forecast chalata hai (rule-based parser, LLM nahi).</td></tr>
  <tr><td><b>Top bar</b></td><td>Hour, Weather, Month, Weekend: in conditions ke hisaab se poore network ka risk badalta hai. <b>Live</b> button asli time + Open-Meteo ka live weather lagata hai. <b>EN / Hindi button</b> se voice ki bhasha.</td></tr>
- <tr><td><b>Driver</b></td><td>Live weather card; <b>24h risk forecast</b> (Play on map); route planner: <b>Demo network</b> (offline, Pari Chowk to Bennett University) ya <b>Any place</b> (asli sadkein); <b>Fastest vs Safest</b> route; laal <b>danger points</b> (sirf yahin voice); drive simulation (speed, demo speed, driver state Normal/Drowsy/Aggressive); stopping distance + look-ahead + advised speed; behaviour AI bars + anomaly; drive ke time map par <b>HUD</b> (speed vs advised sign, agle danger point ka countdown); drive khatam hone par <b>trip scorecard</b> (score /100); hazard report (3 din mein decay); alert log.</td></tr>
- <tr><td><b>Authority</b></td><td>KPIs; <b>budget optimiser</b> (Rs lakh mein, knapsack) + Apply plan; top black spots (expected harm), reasons, fixes + cost; <b>Explain</b> drawer: Shapley, 24h risk curve, severity, <b>cheapest safe plan</b>, road attributes; CSV export; DBSCAN hotspot list.</td></tr>
+ <tr><td><b>Driver</b></td><td>Live weather card; <b>24h risk forecast</b> (Play on map); route planner: <b>Demo network</b> (offline, Pari Chowk to Bennett University) ya <b>Any place</b> (asli sadkein); <b>Fastest vs Safest</b> route; laal <b>danger points</b> (sirf yahin voice); drive simulation (speed, demo speed, driver state Normal/Drowsy/Aggressive); stopping distance + look-ahead + advised speed; behaviour AI bars + anomaly; drive ke time map par <b>HUD</b> (speed vs advised sign, agle danger point ka countdown); <b>AI dashcam</b> (route geometry ka 3D-jaisa view, band ke rang, danger sign boards, raat/baarish); drive khatam hone par <b>trip scorecard</b> (score /100); hazard report (3 din mein decay); alert log.</td></tr>
+ <tr><td><b>Authority</b></td><td>KPIs; <b>budget optimiser</b> (Rs lakh mein, knapsack) + Apply plan; top black spots (expected harm), reasons, fixes + cost; <b>Explain</b> drawer: Shapley, 24h risk curve, severity, <b>cheapest safe plan</b>, road attributes; <b>patrol deployment</b> (k units, T minute reach, exact best placement vs greedy vs random); printable report; CSV export; DBSCAN hotspot list.</td></tr>
+ <tr><td><b>Map</b></td><td><b>AI-scan roads in view</b> button: screen par dikh rahi har asli sadak (OpenStreetMap) 400 m tukdon mein, har tukde ka risk. Offline ho to saved snapshot.</td></tr>
  <tr><td><b>Analytics</b></td><td>Synthetic Greater Noida crash history: hour, day, month, year, weather, road type. Map par heatmap + hotspot clusters. <b>Real UK data</b> view (STATS19 2024: 1,00,924 asli crashes): patterns, % fatal by light aur speed limit, London ke 11 asli black spots. Isi data par app ka severity model trained hai.</td></tr>
- <tr><td><b>Model Lab</b></td><td>5 models ki table, ROC/PR curves, calibration, permutation importance, confusion matrices, behaviour + severity models, pipeline summary.</td></tr>
+ <tr><td><b>Model Lab</b></td><td><b>AI Playground</b> (sliders se sadak banao, wahi model live: risk, Shapley, 24h curve, advised speed; presets + "Fix it"); 5 models ki table, ROC/PR curves, calibration, permutation importance, confusion matrices, behaviour + severity models, pipeline summary.</td></tr>
 </table>
 <div>
  <span class="kpi">Winner: <b>Hist Gradient Boosting</b></span><span class="kpi">ROC-AUC <b>0.912</b></span><span class="kpi">PR-AUC <b>0.689</b> (LR 0.675)</span>
@@ -74,99 +76,116 @@ footer{margin-top:16px;font-size:8.5pt;color:#94a3b8;text-align:center}
 
 <h2>3. Demo se pehle (5 minute pehle)</h2>
 <ol>
- <li>Terminal: <span class="formula">venv\Scripts\activate</span> phir <span class="formula">python app.py</span>; browser mein <b>http://127.0.0.1:5000</b>.</li>
- <li>Volume ON (voice alerts). Browser zoom 100%, window full screen.</li>
- <li>Authority tab mein <b>Reset fixes</b> dabao (purane fixes saaf, warna numbers alag aayenge).</li>
- <li>Top bar: <b>Hour = 23</b>, <b>Weather = Heavy rain</b>, <b>Weekend tick</b>.</li>
+ <li>Terminal: <span class="formula">venv\Scripts\activate</span> phir <span class="formula">python app.py</span>; browser mein <b>http://127.0.0.1:5000/?intro=1</b> (intro screen ke saath).</li>
+ <li>Volume ON (voice alerts). Browser zoom 100%, window full screen. Mic ke liye browser ko permission do (warna command type karna).</li>
+ <li>Intro par <b>Launch the dashboard</b>, Authority tab mein <b>Reset fixes</b> (purane fixes saaf), phir dobara <b>/?intro=1</b> khol do.</li>
 </ol>
-<div class="note">Internet na ho to bhi demo chalega. Sirf live weather, forecast ka asli mausam aur Any place band honge, aur screen par saaf likha aata hai. Core AI, routing, danger points aur alerts poore offline chalte hain.</div>
+<div class="note">Internet na ho to bhi demo chalega. Sirf live weather, forecast ka asli mausam, Any place aur live road scan band honge (scan saved snapshot se chal sakta hai), aur screen par saaf likha aata hai. Core AI, routing, danger points, alerts, Playground aur patrol poore offline chalte hain.</div>
 
 <h2 class="pb">4. Presentation script</h2>
 
-<div class="sec I"><h3><span class="who I">Ishika</span> Problem aur solution <span class="t">0:00 to 1:15</span></h3>
- <div class="say">"Good morning sir. Humara project hai <b>Road Safety AI</b>. MoRTH ki 2022 report ke hisaab se India mein ek saal mein lagbhag 4.6 lakh road accidents hue aur 1.68 lakh logon ki maut hui, yaani har ghante karib 19 log.</div>
- <div class="say">Zyaadatar accidents kuch hi jagahon par baar-baar hote hain, inhe <b>black spots</b> kehte hain. Jaise college ke paas ek tight mod jahan raat ko light nahi hai.</div>
- <div class="say">Humara system teen logon ki madad karta hai: <b>driver</b> ko khatarnak jagah se pehle voice alert aur safer route; <b>traffic authority</b> ko kaunsi sadak khatarnak hai, kyun hai aur kam budget mein kya theek karein; aur <b>analyst</b> ko poora model evaluation.</div>
- <div class="say">Ek baat pehle hi saaf: road-risk model <b>synthetic data</b> par trained hai, kyunki India ka crash-level data public nahi hai. Lekin crash kitna gambhir hoga (severity), wo model <b>asli UK sarkari data ke 1 lakh crashes</b> par trained hai. Ye sab app mein likha hai."</div>
+<div class="sec I"><h3><span class="who I">Ishika</span> Intro screen, problem aur solution <span class="t">0:00 to 1:15</span></h3>
+ <p><span class="click">Screen par:</span> intro page khula hai, numbers gin rahe hain.</p>
+ <div class="say">"Good morning sir. Humara project hai <b>Road Safety AI</b>. Screen par jo numbers chal rahe hain wo MoRTH ki 2022 report ke hain: India mein ek saal mein lagbhag <b>4.6 lakh road accidents</b> aur <b>1.68 lakh maut</b>, yaani har ghante karib 19 log, lagbhag har 3 minute mein ek. Neeche timer dikha raha hai ki ye page kitni der se khula hai."</div>
+ <div class="say">"Zyaadatar accidents kuch hi jagahon par baar-baar hote hain, inhe <b>black spots</b> kehte hain. Humara system teen logon ki madad karta hai: <b>driver</b> ko khatarnak jagah se pehle voice alert aur safer route; <b>traffic authority</b> ko kaunsi sadak khatarnak, kyun, kam budget mein kya theek karein aur police kahan khadi karein; aur <b>analyst</b> ko poora model evaluation."</div>
+ <div class="say">"Ek baat pehle hi saaf: road-risk model <b>synthetic data</b> par trained hai, kyunki India ka crash-level data public nahi hai. Severity model <b>asli UK sarkari data ke 1 lakh crashes</b> par trained hai. Ye sab app mein likha hai."</div>
+ <p><span class="click">Click:</span> <b>Launch the dashboard</b>.</p>
 </div>
 
-<div class="sec I"><h3><span class="who I">Ishika</span> Driver demo + HUD + scorecard <span class="t">1:15 to 3:30</span></h3>
- <p><span class="click">Click:</span> Driver tab. Route planner mein Pari Chowk to Bennett University pehle se hai, <b>Plan</b> dabao.</p>
- <div class="say">"Do route milte hain: Fastest aur Safest. Jaise Google Maps sabse tez rasta batata hai, hum sabse surakshit rasta bhi batate hain."</div>
- <p><span class="click">Click:</span> <b>Fastest</b> card. Map par laal <b>1, 2</b> number wale danger points aur neeche ki list dikhao.</p>
- <div class="say">"Ye laal nishaan <b>danger points</b> hain. Gaadi sirf yahin bolegi, baaki raste chup rahegi. Peele dots sirf screen par caution hain, unpar voice nahi aati."</div>
- <p><span class="click">Click:</span> Demo speed <b>10x</b>, phir <b>Start</b>.</p>
- <div class="say">"Gaadi ka muh bhi usi taraf hai jidhar wo ja rahi hai. ... (voice aaye tab) Danger point 1 se pehle alert aaya, aur reason bhi bataya, jaise weather ya history of accidents."</div>
- <p><span class="click">Click:</span> top bar mein <b>EN ke bagal wala Hindi button</b>. Agle danger point par Hindi voice aayegi.</p>
- <div class="say">"Hindi mein bhi, taaki har driver samajh sake."</div>
- <p><span class="click">Dikhao:</span> map par neeche-left <b>HUD</b> (car ke dashboard jaisa).</p>
- <div class="say">"Ye driver ka dashboard hai: gaadi ki speed aur saath mein <b>advised speed ka sign</b>. Speed zyada ho to number laal ho jaata hai. Neeche bar batata hai <b>agla danger point kitni door hai</b>, aur andar pahunchte hi likha aata hai <b>IN DANGER ZONE</b>."</div>
- <p><span class="click">Jab gaadi Bennett pahunche:</span> <b>Trip scorecard</b> apne aap khulta hai.</p>
- <div class="say">"Jaise cricket match ke baad scorecard aata hai, waise hi har trip ke baad driver ka <b>safety score</b> 100 mein se: kitna time advised speed se upar chale, kitna time thake ya aggressive the, kitne critical alerts aaye. Formula screen par likha hai, ye simple rule hai, ML model nahi. Neeche tips bhi milti hain."</div>
+<div class="sec I"><h3><span class="who I">Ishika</span> Ask Road AI <span class="t">1:15 to 2:00</span></h3>
+ <p><span class="click">Click:</span> header mein <b>Ask Road AI</b> box (ya mic). Type ya bolo: <span class="formula">raat 11 baje weekend pe tez baarish mein Pari Chowk se Bennett ka safe rasta</span></p>
+ <div class="say">"Driver ko menu dhoondhna nahi padta. Hinglish mein bolo aur app khud samajhta hai: time 23:00, heavy rain, weekend, route Pari Chowk se Bennett, safest. Top bar khud set ho gaya, route plan ho gaya, aur jawab bol kar bhi batata hai."</div>
+ <div class="say">"Imaandaari se: ye <b>LLM nahi hai</b>, rule-based keyword parser hai jo English aur Roman Hinglish samajhta hai. Isliye offline chalta hai aur kuch invent nahi karta; jo samjha wahi screen par likhta hai."</div>
+ <p class="small">Time ho to aur commands: "sabse khatarnak sadak kaunsi hai", "police kahan khadi karein".</p>
+</div>
+
+<div class="sec I"><h3><span class="who I">Ishika</span> Driver demo + AI dashcam + HUD + scorecard <span class="t">2:00 to 4:15</span></h3>
+ <p><span class="click">Click:</span> <b>Fastest</b> route card. Map par laal <b>1, 2</b> danger points aur neeche ki list dikhao.</p>
+ <div class="say">"Do route milte hain: Fastest aur Safest. Ye laal nishaan <b>danger points</b> hain. Gaadi sirf yahin bolegi, baaki raste chup rahegi. Peele dots sirf screen par caution hain."</div>
+ <p><span class="click">Click:</span> <b>Dashcam</b> tick, Demo speed <b>10x</b>, phir <b>Start</b>.</p>
+ <div class="say">"Ye <b>AI dashcam view</b> hai: driver ki nazar se aage ki sadak. Kinaare ki lines ka rang model ka risk band hai, aur danger point se pehle upar sign board aata hai ki kitne metre door hai. Raat hai to aasmaan andhera, baarish hai to baarish dikhti hai, danger zone mein screen laal flash karti hai. Imaandaari se: ye asli camera nahi, route ki geometry aur model ke bands ka visualisation hai."</div>
+ <div class="say">"(Voice aaye tab) Danger point 1 se pehle alert aaya, aur reason bhi bataya. Gaadi ka muh bhi usi taraf hai jidhar wo ja rahi hai."</div>
+ <div class="say">"Ye <b>HUD</b> driver ka dashboard hai: speed ke saath advised speed ka sign, zyada ho to laal; neeche agla danger point kitni door hai, andar pahunchte hi IN DANGER ZONE."</div>
+ <p><span class="click">Click:</span> top bar mein <b>EN ke bagal wala Hindi button</b>. "Hindi mein bhi, taaki har driver samajh sake."</p>
+ <p><span class="click">Jab gaadi Bennett pahunche:</span> <b>Trip scorecard</b> khulta hai.</p>
+ <div class="say">"Jaise cricket match ke baad scorecard, waise har trip ke baad driver ka <b>safety score</b> 100 mein se. Formula screen par likha hai, ye simple rule hai, ML model nahi."</div>
  <p><span class="click">Click:</span> <b>Close</b>.</p>
 </div>
 
-<div class="sec I"><h3><span class="who I">Ishika</span> 24-ghante ka risk forecast <span class="t">3:30 to 4:15</span></h3>
- <p><span class="click">Click:</span> Reset. Driver tab mein <b>Next 24 h risk forecast</b> card, <b>Play on map</b>.</p>
- <div class="say">"Jaise weather app batata hai ki kal baarish hogi, waise hi ye batata hai ki agle 24 ghante mein kaunsi sadak kab khatarnak hogi. Mausam asli forecast se aata hai, Open-Meteo se, aur har ghante ke liye humara AI har sadak ka risk nikalta hai. Map par ghante-ghante rang badal rahe hain, aur neeche likha hai sabse khatarnak ghanta aur travel ke liye sabse safe ghanta."</div>
+<div class="sec I"><h3><span class="who I">Ishika</span> 24-ghante ka risk forecast <span class="t">4:15 to 5:00</span></h3>
+ <p><span class="click">Click:</span> Reset. Driver tab mein <b>Next 24 h risk forecast</b>, <b>Play on map</b>.</p>
+ <div class="say">"Jaise weather app batata hai ki kal baarish hogi, waise hi ye batata hai ki agle 24 ghante mein kaunsi sadak kab khatarnak hogi. Mausam asli forecast se aata hai, Open-Meteo se, aur har ghante humara AI har sadak ka risk nikalta hai. Neeche sabse khatarnak ghanta aur travel ke liye sabse safe ghanta likha hai."</div>
 </div>
 
-<div class="sec M"><h3><span class="who M">Mukund</span> "Ye hardcoded nahi hai" <span class="t">4:15 to 6:30</span></h3>
- <div class="say">"Sir, pichli baar lag sakta tha ki alerts hardcoded hain, isliye ab hum dikhate hain ki voice kab aur kyun bolti hai. Model har stretch ki accident probability nikalta hai, abhi ke ghante, mausam aur weekend ke hisaab se. Jo stretch HIGH band mein hai wahi danger point banta hai; do HIGH stretch saath hon to ek zone, ek hi alert. Medium par sirf screen par caution."</div>
+<div class="sec M"><h3><span class="who M">Mukund</span> "Ye hardcoded nahi hai" <span class="t">5:00 to 6:45</span></h3>
+ <div class="say">"Sir, pichli baar lag sakta tha ki alerts hardcoded hain, isliye ab dikhate hain ki voice kab aur kyun bolti hai. Model har stretch ki accident probability nikalta hai, abhi ke ghante, mausam aur weekend ke hisaab se. Jo stretch HIGH band mein hai wahi danger point banta hai; do HIGH stretch saath hon to ek zone, ek alert. Medium par sirf screen par caution."</div>
  <p><span class="click">Click (proof):</span> <b>Hour = 13, Weather = Clear</b>.</p>
  <div class="say">"Dopahar, saaf mausam: list mein likha hai <b>No danger points</b>, gaadi chup rahegi."</div>
  <p><span class="click">Click:</span> wapas <b>Hour = 23, Weather = Heavy rain</b>.</p>
- <div class="say">"Raat aur baarish: danger points wapas. Raasta wahi, sirf conditions badli. Hardcoded hota to ye nahi badalta. Ye humare automated test mein bhi check hota hai."</div>
- <div class="say">"Alert kitni door pehle aaye, ye physics se nikalta hai: <span class="formula">stopping distance = v x reaction time + v<sup>2</sup> / (2 &mu; g)</span>. Baarish mein friction &mu; 0.70 se 0.35 ho jaata hai, stopping distance badhti hai, isliye alert aur pehle aata hai."</div>
+ <div class="say">"Raat aur baarish: danger points wapas. Raasta wahi, sirf conditions badli. Hardcoded hota to ye nahi badalta. Automated test bhi ye check karta hai."</div>
+ <div class="say">"Alert kitni door pehle aaye, ye physics se: <span class="formula">stopping distance = v x reaction time + v<sup>2</sup> / (2 &mu; g)</span>. Baarish mein friction &mu; 0.70 se 0.35, stopping distance badhti hai, isliye alert pehle aata hai."</div>
  <p><span class="click">Click:</span> Driver state <b>Drowsy</b>, Start.</p>
- <div class="say">"Behaviour AI 9 sensor features dekhta hai: PERCLOS yaani aankh kitni der band, yawns, lane deviation, harsh braking. Sensors abhi simulated hain. Drowsy hone par ek baar warning aati hai, aur drowsy driver HIGH danger point par aaye to alert CRITICAL ho jaata hai. Ise <b>alert fusion</b> kehte hain."</div>
+ <div class="say">"Behaviour AI 9 sensor features dekhta hai: PERCLOS, yawns, lane deviation, harsh braking. Sensors abhi simulated hain. Drowsy driver HIGH danger point par aaye to alert CRITICAL ho jaata hai: <b>alert fusion</b>."</div>
 </div>
 
-<div class="sec M"><h3><span class="who M">Mukund</span> Model Lab + hotspots + Real UK data <span class="t">6:30 to 9:00</span></h3>
- <p><span class="click">Click:</span> Model Lab tab.</p>
- <div class="say">"Humne 5 models compare kiye: Logistic Regression baseline, Random Forest, Extra Trees, Hist Gradient Boosting aur Neural Net."</div>
+<div class="sec M"><h3><span class="who M">Mukund</span> Model Lab + AI Playground <span class="t">6:45 to 8:45</span></h3>
+ <p><span class="click">Click:</span> Model Lab. Sabse upar <b>AI Playground</b> card.</p>
+ <div class="say">"Ye <b>AI Playground</b> hai: hum khud ek sadak banate hain aur model ko live sochte hue dekhte hain. Wahi model jo poora app use karta hai, aur neeche wahi exact Shapley explanation."</div>
+ <p><span class="click">Click:</span> <b>College gate at night</b> preset.</p>
+ <div class="say">"Tight mod, bheed, street light nahi, school zone, raat 11 baje heavy rain: model bolta hai <b>HIGH, lagbhag 97%</b>, advised speed sirf 40 km/h."</div>
+ <p><span class="click">Click:</span> <b>Fix it: lights + median + resurface</b>.</p>
+ <div class="say">"Lights, median, nayi sadak, phir bhi <b>HIGH</b> (~96%). Kyun? Shapley bars: raat aur heavy rain ka hissa sabse bada. Model imaandaar hai: mausam ko engineering theek nahi kar sakti."</div>
+ <p><span class="click">Click:</span> top bar <b>Hour = 13, Clear</b>: wahi fixed sadak <b>LOW</b> (~8%). Phir <b>Good expressway</b> preset (LOW), aur wapas <b>Hour = 23, Heavy rain</b>.</p>
+ <div class="say">"Ab models: humne 5 compare kiye, Logistic Regression, Random Forest, Extra Trees, Hist Gradient Boosting aur Neural Net."</div>
  <ul>
   <li><b>Temporal split:</b> 2021-22 train, 2023 validate, 2024 test. Future ka data training mein nahi gaya.</li>
   <li>Winner <b>Hist Gradient Boosting</b>: 2024 test par ROC-AUC 0.912, PR-AUC 0.689 (baseline 0.675), recall 84%, precision 43%.</li>
   <li>Accidents rare hain (13%), isliye accuracy nahi, <b>PR-AUC</b> se model chuna.</li>
-  <li>Threshold aisa ki 85% khatarnak cases pakde jaayein: khatarnak sadak miss karna extra alarm se zyada mehenga hai.</li>
   <li><b>Isotonic calibration:</b> model 30% bole to sach mein lagbhag 30% ho.</li>
  </ul>
- <p><span class="click">Click:</span> Analytics tab, map ke layer box mein <b>Hotspot clusters (DBSCAN)</b> on.</p>
- <div class="say">"Purane crashes par DBSCAN clustering se hotspots nikale. Raat, weekend aur monsoon mein accidents zyada hain. Ye data synthetic hai, upar label laga hai."</div>
- <p><span class="click">Click:</span> Analytics mein <b>Real UK data (STATS19)</b>.</p>
- <div class="say">"Ab <b>asli data</b>: UK Department for Transport ka STATS19, 2024 ke <b>1,00,924 police-reported crashes</b>, jinme 1,502 fatal. Isse humne <b>severity model</b> train kiya jo app ab use karta hai: macro-F1 <b>0.315</b>, baseline 0.288, fatal crashes ka 52% recall. Number chhota lagta hai, par sirf road, time aur mausam se severity predict karna mushkil hai, aur hum jo aaya wahi bata rahe hain.<br><br>Light condition wala chart dekhiye: andhere mein bina street light ke <b>4.6% crashes fatal</b>, din mein sirf <b>1.25%</b>, yaani lagbhag 3.7 guna. Isiliye Authority tab LED lighting recommend karta hai."</div>
- <p><span class="click">Scroll:</span> London ka map.</p>
- <div class="say">"Asli data par DBSCAN: 150 metre ke andar ek saal mein 6 ya zyada serious/fatal crashes = black spot. Ye MoRTH ke rule (500 metre, 3 saal, 5 crashes) ke kareeb hai. London mein <b>11 asli black spots</b> mile."</div>
 </div>
 
-<div class="sec K"><h3><span class="who K">Khushi</span> Any place: asli sadkein <span class="t">9:00 to 10:00</span></h3>
+<div class="sec M"><h3><span class="who M">Mukund</span> Hotspots + Real UK data <span class="t">8:45 to 10:00</span></h3>
+ <p><span class="click">Click:</span> Analytics tab, layer box mein <b>Hotspot clusters (DBSCAN)</b> on.</p>
+ <div class="say">"Purane crashes par DBSCAN se hotspots. Ye data synthetic hai, upar label laga hai."</div>
+ <p><span class="click">Click:</span> <b>Real UK data (STATS19)</b>.</p>
+ <div class="say">"Ab <b>asli data</b>: UK ka STATS19, 2024 ke <b>1,00,924 crashes</b>, jinme 1,502 fatal. Isse <b>severity model</b> train kiya jo app use karta hai: macro-F1 <b>0.315</b> (baseline 0.288), fatal recall 52%. Light chart: andhere mein bina street light ke <b>4.6% crashes fatal</b>, din mein <b>1.25%</b>, lagbhag 3.7 guna; isiliye LED lighting recommend hoti hai. London mein asli DBSCAN se <b>11 black spots</b>."</div>
+</div>
+
+<div class="sec K"><h3><span class="who K">Khushi</span> Any place + AI scan of real roads <span class="t">10:00 to 11:15</span></h3>
  <p><span class="click">Click:</span> Driver tab, <b>Any place (real roads)</b>, <b>Plan on real roads</b>.</p>
- <div class="say">"Demo network ke alawa hum kisi bhi asli jagah ka route le sakte hain. OpenStreetMap se jagah dhoondhte hain, OSRM se asli road route aata hai. Har route ~500 metre ke tukdon mein kaata jaata hai aur har tukde ka AI risk nikalta hai. Danger points yahan bhi wahi rule follow karte hain. Imaandaari se: asli sadak par curvature, junctions aur road class <b>measure</b> hote hain; lighting, potholes aur crash history <b>estimate</b> hote hain."</div>
+ <div class="say">"Demo network ke alawa kisi bhi asli jagah ka route: OpenStreetMap se jagah, OSRM se asli road route, ~500 metre ke tukde, har tukde ka AI risk. Danger points yahan bhi wahi rule."</div>
+ <p><span class="click">Click:</span> map par <b>AI-scan roads in view</b> button (Greater Noida dikh raha ho).</p>
+ <div class="say">"Ab sirf ek route nahi, <b>screen par dikh rahi har asli sadak</b> AI scan hoti hai. OpenStreetMap (Overpass API) se saari sadkein, ~400 metre ke tukde, har tukde ka curvature, junctions aur road class <b>measure</b>, aur model har tukde ko rang deta hai. Badge batata hai kitne km scan hue aur kitne HIGH. Lighting, potholes, crash history <b>estimate</b> hain (OSM mein street-light tag ho to wo use hota hai). Internet na ho to saved snapshot se chalta hai."</div>
  <p><span class="click">Click:</span> wapas <b>Demo network</b>.</p>
 </div>
 
-<div class="sec K"><h3><span class="who K">Khushi</span> Authority tab <span class="t">10:00 to 12:45</span></h3>
+<div class="sec K"><h3><span class="who K">Khushi</span> Authority tab <span class="t">11:15 to 13:45</span></h3>
  <p><span class="click">Click:</span> Authority tab.</p>
- <div class="say">"Ye traffic police ya NHAI ke liye hai. Black spots <b>expected harm</b> se rank hote hain: accident ki probability x kitna gambhir hoga. 'Kitna gambhir' wala hissa asli UK crash data par trained model se aata hai."</div>
+ <div class="say">"Ye traffic police ya NHAI ke liye hai. Black spots <b>expected harm</b> se rank hote hain: accident ki probability x kitna gambhir hoga (severity asli UK data wale model se)."</div>
  <p><span class="click">Click:</span> <b>#1</b> black spot par <b>Explain</b>.</p>
- <div class="say">"Ye <b>Shapley values</b> hain, game theory se. 12 factor groups ke saare 4,096 combinations try karke nikalta hai ki har factor ne risk kitna badhaya. Laal = badhaya, hara = ghataya. AI sirf kahan nahi, kyun bhi batata hai."</div>
- <p><span class="click">Click:</span> <b>Find cheapest safe plan</b> (#1 par raat + heavy rain mein: Rs 32 lakh lagake bhi HIGH hi rehta hai).</p>
- <div class="say">"Ye <b>counterfactual explanation</b> hai: sabse kam paise mein kya badlein ki sadak safe ho jaaye? System saare fix combinations (yahan 256) try karta hai aur sabse sasta chunta hai. Is #1 spot par imaandaar jawab: road fix se bhi ye HIGH hi rehta hai."</div>
- <p><span class="click">Click:</span> drawer band, <b>#5</b> black spot, Explain, <b>Find cheapest safe plan</b> (yahan: HIGH se MEDIUM, sirf LED street lighting Rs 4 lakh), phir <b>Apply this plan</b>.</p>
- <div class="say">"Aur yahan sirf Rs 4 lakh ki lighting se ye stretch HIGH se nikal jaata hai, apply karte hi map update. Raat aur heavy rain mein LOW tak sirf engineering se nahi pahunch sakte, mausam ko road fix nahi kar sakta, aur system ye khud batata hai. Isiliye infrastructure ke saath driver alerts bhi zaroori hain."</div>
+ <div class="say">"Ye <b>Shapley values</b> hain, game theory se: 12 factor groups ke saare 4,096 combinations try karke har factor ka hissa. Laal = badhaya, hara = ghataya."</div>
+ <p><span class="click">Click:</span> <b>Find cheapest safe plan</b> (#1 par raat + heavy rain mein: Rs 32 lakh lagake bhi HIGH hi).</p>
+ <div class="say">"Ye <b>counterfactual explanation</b> hai: sabse kam paise mein kya badlein ki sadak safe ho jaaye? Saare fix combinations try karke sabse sasta chunta hai. #1 par imaandaar jawab: road fix se bhi HIGH hi, wahi jo Playground mein dikha."</div>
+ <p><span class="click">Click:</span> drawer band, <b>#5</b>, Explain, <b>Find cheapest safe plan</b> (HIGH se MEDIUM, sirf LED street lighting Rs 4 lakh), phir <b>Apply this plan</b>.</p>
+ <div class="say">"Yahan sirf Rs 4 lakh ki lighting se stretch HIGH se nikal jaata hai, aur map turant update hota hai."</div>
  <p><span class="click">Click:</span> drawer band, Budget <b>Rs 50 lakh, Optimise, Apply this plan</b>.</p>
- <div class="say">"Sarkar ka budget limited hai. Ye <b>0/1 knapsack</b> dynamic programming hai: Rs 50 lakh mein kaunse fixes lagayein taaki poore network ka sabse zyada harm kam ho. Apply karte hi map aur ranking update. Fix costs illustrative assumptions hain."</div>
- <p><span class="click">Time ho to, Click:</span> <b>Report</b> button (CSV ke bagal mein).</p>
- <div class="say">"Ek click mein authority ke liye printable audit report: top black spots, kyun, kaunsa fix, aur top 5 ka sabse sasta plan. Isse PDF bana ke meeting mein le ja sakte hain."</div>
- <p class="small">Numbers thode alag dikhein to ghabrana nahi: ye month aur Reset fixes par depend karte hain. Optional: Hour 21, Clear mein #2 spot MEDIUM se LOW sirf Rs 80k ke chevron signs se.</p>
+ <div class="say">"Budget limited hai. Ye <b>0/1 knapsack</b> dynamic programming hai: Rs 50 lakh mein kaunse fixes lagayein taaki poore network ka sabse zyada harm kam ho. Fix costs illustrative assumptions hain."</div>
+ <p class="small">Numbers thode alag dikhein to ghabrana nahi: ye month aur Reset fixes par depend karte hain.</p>
 </div>
 
-<div class="sec I"><h3><span class="who I">Ishika</span> Closing <span class="t">12:45 to 13:15</span></h3>
- <div class="say">"Sir, summary: humara system <b>predict</b> karta hai (kahan aur kab khatra hai, agle 24 ghante tak), <b>explain</b> karta hai (kyun), <b>alert</b> karta hai (sirf asli danger points par), aur <b>plan</b> karta hai (kam budget mein sabse zyada fayda). Limitations hum maante hain: road-risk model synthetic data par hai (severity model asli UK data par), driver sensors simulated hain, aur fix costs assumption hain. Aage: asli Indian crash data (iRAD), phone camera se asli drowsiness detection, aur MoRTH ke tables se validation. Thank you!"</div>
+<div class="sec K"><h3><span class="who K">Khushi</span> Patrol deployment + report <span class="t">13:45 to 14:45</span></h3>
+ <p><span class="click">Click:</span> <b>Patrol &amp; ambulance deployment</b> card: Units <b>3</b>, Reach within <b>2 min</b>, <b>Deploy</b>.</p>
+ <div class="say">"Road fix mein mahine lagte hain, lekin <b>aaj raat</b> police aur ambulance kahan khadi karein? Har unit ke ghere mein wo sadkein hain jahan wo 2 minute mein pahunch sakti hai, speed limit par, Dijkstra se. Ye <b>maximum coverage</b> problem hai. Humne har combination try kiya: 30 junctions mein se 3 = <b>4,060 placements</b>, isliye ye exact best hai. Network ke expected harm ka lagbhag <b>62% cover</b>, random jagah par sirf <b>~34%</b>. Greedy method optimum ka ~99.7% deta hai."</div>
+ <p><span class="click">Click:</span> (time ho to) <b>Report</b>.</p>
+ <div class="say">"Ek click mein printable audit report: top black spots, kyun, kaunsa fix, aur top 5 ka sabse sasta plan."</div>
 </div>
 
-<div class="note"><b>Agar kuch atak jaaye:</b> Voice nahi aayi: "Browser ka speech engine hai, alert banner aur Alert log mein dikh raha hai." Internet gaya: "Live weather, forecast ka mausam aur Any place online features hain; baaki sab offline chalta hai." Page atka: F5 dabao, server ko kuch nahi hota.</div>
+<div class="sec I"><h3><span class="who I">Ishika</span> Closing <span class="t">14:45 to 15:15</span></h3>
+ <div class="say">"Sir, summary: humara system <b>predict</b> karta hai (kahan aur kab khatra hai, 24 ghante aage tak, kisi bhi asli sadak par), <b>explain</b> karta hai (kyun, Playground mein live), <b>alert</b> karta hai (sirf asli danger points par, Hindi mein bhi, dashcam ke saath), aur <b>plan</b> karta hai (kam budget mein fixes, aaj raat ke liye patrol). Limitations hum maante hain: road-risk model synthetic data par (severity asli UK data par), sensors simulated, fix costs assumption, Ask Road AI keyword parser hai aur dashcam visualisation hai, camera nahi. Aage: asli Indian crash data (iRAD), phone camera se asli drowsiness detection, aur MoRTH tables se validation. Thank you!"</div>
+</div>
+
+<div class="note"><b>Agar kuch atak jaaye:</b> Voice nahi aayi: "Browser ka speech engine hai, alert banner aur Alert log mein dikh raha hai." Mic nahi chala: command type kar do. Internet gaya: "Live weather, forecast ka mausam, Any place aur live scan online features hain; baaki sab offline." Scan slow: "OpenStreetMap ka public server busy hai", aage badho. Page atka: F5.</div>
 
 <h2 class="pb">5. Viva: likely sawaal aur simple jawab</h2>
 
@@ -178,6 +197,10 @@ footer{margin-top:16px;font-size:8.5pt;color:#94a3b8;text-align:center}
 <div class="qa"><div class="q">Q: Trip score kaise nikalta hai? Kya ye ML hai?</div><div class="a">Nahi, simple transparent rule: 100 - 60 x (advised speed se upar ka time share) - 60 x (drowsy/aggressive time share) - 5 x (critical alerts). Formula screen par likha hai.</div></div>
 <div class="qa"><div class="q">Q: HUD mein advised speed aur "next danger" kahan se aate hain?</div><div class="a">Advised speed physics se: mod (curvature) aur mausam ka friction; ye speed limit se kabhi zyada nahi. Next danger = route par agla HIGH danger point kitne metre door hai; bar par stopping distance ka marker hai.</div></div>
 
+<div class="qa"><div class="q">Q: Intro ke numbers kahan se hain?</div><div class="a">MoRTH ki "Road Accidents in India 2022" report: 4,61,312 accidents, 1,68,491 maut. 1,68,491 / 365 / 24 = karib 19 har ghante, yaani lagbhag har 3 minute mein ek.</div></div>
+<div class="qa"><div class="q">Q: Ask Road AI kya ChatGPT jaisa hai?</div><div class="a">Nahi. Rule-based keyword parser (nlu.py): "baje/pm/raat" se time, "tez baarish/kohra" se weather, "X se Y" se route, "police/khatarnak/scan" se action. LLM nahi, isliye offline chalta hai aur kuch invent nahi karta. Voice browser ke Web Speech API (en-IN) se.</div></div>
+<div class="qa"><div class="q">Q: Dashcam kya asli camera hai?</div><div class="a">Nahi. Aage ke 600 m route points ko perspective projection se canvas par banate hain; lines ka rang model ka band, sign boards danger points, raat/baarish top bar ki conditions se. Asli camera aage ka kaam hai.</div></div>
+
 <h3><span class="who M">Mukund</span> ML, danger points, physics</h3>
 <div class="qa"><div class="q">Q: Kaise pata ki alerts hardcoded nahi hain?</div><div class="a">Danger point = jo stretch model ke hisaab se HIGH band mein hai. Hour ya weather badlo to danger points badal jaate hain: dopahar clear mein 0, raat heavy rain mein 2. Automated test bhi ye check karta hai.</div></div>
 <div class="qa"><div class="q">Q: HIGH threshold kaise chuna?</div><div class="a">2023 validation data par. Alert threshold 85% recall ke liye; HIGH threshold aisa ki asli accident conditions ka sabse risky aadha hissa (50% recall) HIGH mein aaye. 2024 test data ko chhua nahi.</div></div>
@@ -188,13 +211,21 @@ footer{margin-top:16px;font-size:8.5pt;color:#94a3b8;text-align:center}
 <div class="qa"><div class="q">Q: Fatal 56% kaise, jab asli mein ~1.5% crashes fatal hote hain?</div><div class="a">Model class-balanced hai taaki rare fatal crash ignore na ho. Isliye uska fatal % relative score hai (sadakon ko compare karne ke liye), asli share nahi. App mein bhi likha hai.</div></div>
 <div class="qa"><div class="q">Q: Isolation Forest kya karta hai?</div><div class="a">Sirf normal driving par trained hai. Jo pattern normal se bahut alag ho (jo drowsy/aggressive mein bhi fit na ho), use anomaly flag karta hai.</div></div>
 
-<h3><span class="who K">Khushi</span> Authority, Shapley, counterfactual, budget</h3>
+<div class="qa"><div class="q">Q: AI Playground ka model alag hai kya?</div><div class="a">Nahi, wahi calibrated Hist Gradient Boosting (POST /api/whatif). Sliders se road attributes, top bar se conditions, aur wahi exact Shapley aur severity model. Test check karta hai ki playground aur network ka score same hai.</div></div>
+<div class="qa"><div class="q">Q: Playground mein fix ke baad bhi HIGH kyun?</div><div class="a">Raat 11 baje heavy rain mein sabse bada Shapley hissa weather aur time ka hai; road fix sirf road wale factors badalta hai. Dopahar clear mein wahi sadak LOW ho jaati hai. Isliye infrastructure ke saath driver alerts zaroori hain.</div></div>
+
+<h3><span class="who K">Khushi</span> Authority, Shapley, counterfactual, budget, scan, patrol</h3>
 <div class="qa"><div class="q">Q: Shapley value simple bhasha mein?</div><div class="a">Jaise team ki jeet mein har player ka hissa nikalte hain, waise risk mein har factor (curve, lighting, weather...) ka hissa. 12 groups ke saare 4,096 combinations try karke exact value nikalte hain; sab values jod kar final prediction aata hai.</div></div>
 <div class="qa"><div class="q">Q: Counterfactual explanation kya hai?</div><div class="a">"Sabse chhota badlaav jisse model ka faisla badal jaaye." Yahan: sabse sasta fixes ka combo jo stretch ko HIGH/MEDIUM se LOW kar de. Shapley batata hai kyun risky hai, counterfactual batata hai kya karein.</div></div>
 <div class="qa"><div class="q">Q: Sabse sasta kaise guarantee karte ho?</div><div class="a">Exhaustive search: 9 fixes ke saare subsets (2<sup>9</sup> = 512) ek batch mein score, phir target band tak pahunchne walon mein sabse kam cost wala. Test check karta hai ki plan ka koi bhi fix hatao to target nahi milta.</div></div>
 <div class="qa"><div class="q">Q: Budget optimiser aur counterfactual mein fark?</div><div class="a">Budget optimiser poore network ke liye (knapsack: kaunsi sadak par kya, budget ke andar). Counterfactual ek sadak ke liye, ek specific condition mein. LOW possible na ho to wo saaf bolta hai.</div></div>
 <div class="qa"><div class="q">Q: Audit report ke numbers kahan se aate hain?</div><div class="a">Wahi API jo app use karta hai: dashboard ranking, model metrics aur top 5 ke liye counterfactual search. Koi alag ya hardcoded number nahi; conditions badlo to report badal jaati hai.</div></div>
 <div class="qa"><div class="q">Q: Any place mode mein kya measure hota hai aur kya estimate?</div><div class="a">Measure: curvature (geometry se), junctions (OSRM intersections), road class (travel speed se). Estimate: lighting, potholes, median, crash history, jo OpenStreetMap mein nahi hote, unke liye us road class ki typical value.</div></div>
+
+<div class="qa"><div class="q">Q: AI scan mein kya measure hota hai?</div><div class="a">Overpass API se har sadak ki geometry: curvature (mod), junctions (do ya zyada sadkon ke common nodes), road class (highway tag), aur agar ho to street light (lit tag). Potholes, traffic, crash history us road class ki typical value se estimate.</div></div>
+<div class="qa"><div class="q">Q: Overpass down ho ya internet na ho to?</div><div class="a">3 public mirrors chhote timeouts ke saath; sab fail hon to saved OSM snapshot (Pari Chowk se Bennett area), aur badge par likha aata hai. Max area ~6x6 km; zyada zoomed-out ho to beech ka 5x5 km scan.</div></div>
+<div class="qa"><div class="q">Q: Patrol: optimal kaise pata?</div><div class="a">Maximum coverage problem. 30 junctions mein se 3 = 4,060 combinations, sab try kiye (bitmask se fast). Greedy (theory mein kam se kam 63% of optimum, yahan ~99.7%) aur random baseline (~34% vs ~62%) se compare. Test chhote k par brute force se check karta hai.</div></div>
+<div class="qa"><div class="q">Q: Patrol asli police ke liye ready hai?</div><div class="a">Idea dikhata hai. Harm synthetic-trained model se hai aur travel speed limit par maana hai (traffic nahi). Asli use ke liye live traffic aur asli crash data chahiye.</div></div>
 
 <h2>6. Honest limitations (zaroor yaad rakho)</h2>
 <ul>
@@ -203,6 +234,8 @@ footer{margin-top:16px;font-size:8.5pt;color:#94a3b8;text-align:center}
  <li>Any place mode: curvature, junctions, road class measured; lighting, potholes, median, crash history estimated.</li>
  <li>Driver-behaviour sensors (PERCLOS, IMU) <b>simulated</b> hain; asli camera abhi nahi.</li>
  <li>Fix costs aur unka asar <b>illustrative assumptions</b> hain (budget optimiser aur cheapest safe plan dono mein).</li>
+ <li>Ask Road AI keyword parser hai, LLM nahi. Dashcam route geometry + model bands ka visualisation hai, camera nahi.</li>
+ <li>AI scan aur patrol: scan mein lighting, potholes, crash history estimated; patrol travel speed limit par, traffic nahi.</li>
  <li>24h forecast ka mausam asli hai, lekin risk synthetic-trained model se hai: relative risk, crash count nahi.</li>
 </ul>
 
