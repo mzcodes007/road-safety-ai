@@ -134,13 +134,30 @@ def test_playground_whatif_uses_the_same_model():
         assert abs(w["risk"] - round(float(p[0]), 4)) < 2e-3
 
 
+def test_patrol_deployment_is_optimal():
+    """Exact max-coverage: searched every placement; optimum >= greedy >= (1-1/e) optimum >= random baseline,
+    and a brute-force check with an independent coverage computation agrees for 2 units."""
+    from math import comb
+    _, p, _, harm = core.score_all(23, "heavy_rain", 1, 7)
+    r = core.patrol_plan(harm, 3, 2)
+    assert r["searched"] == comb(r["candidates"], 3) and len(r["units"]) == 3
+    assert r["optimum_pct"] >= r["greedy_pct"] >= (1 - 1 / np.e) * r["optimum_pct"] and r["optimum_pct"] > r["random_pct"]
+    r2 = core.patrol_plan(harm, 2, 2); nodes = sorted(core.ADJ); tt = (core.SEGS.length_m / (core.SEGS.speed_limit / 3.6)).values
+    D = {n: core._travel_s_from(n) for n in nodes}
+    reach = lambda n, i: min(D[n].get(core.SEGS.u[i], 1e9), D[n].get(core.SEGS.v[i], 1e9)) + tt[i] / 2 <= 120
+    best = max(sum(harm[i] for i in range(len(harm)) if reach(a, i) or reach(b, i)) for a in nodes for b in nodes if a < b)
+    assert abs(100 * best / harm.sum() - r2["optimum_pct"]) < .1
+    d = C.get(f"/api/patrol?k=3&minutes=2&{Q}").get_json()
+    assert d["high_covered"] <= d["high_total"] and len(d["units"]) == 3
+
+
 def test_frontend_widgets_present():
     """The UI pieces the demo relies on are served: danger list, forecast card, driving HUD, trip scorecard."""
     html = C.get("/").get_data(as_text=True)
     js = C.get("/static/app.js").get_data(as_text=True)
-    for el in ('id="danger"', 'id="fcCard"', 'id="hud"', 'id="trip"', 'id="mchip"', 'id="audit"', 'id="camBox"'):
+    for el in ('id="danger"', 'id="fcCard"', 'id="hud"', 'id="trip"', 'id="mchip"', 'id="audit"', 'id="camBox"', 'id="patrolCard"'):
         assert el in html, el
-    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast", "function auditReport", "function camFrame", "function pgRun"):
+    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast", "function auditReport", "function camFrame", "function pgRun", "function deployPatrol"):
         assert fn in js, fn
 
 

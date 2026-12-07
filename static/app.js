@@ -812,3 +812,27 @@ async function pgRun() {
     options: {responsive: true, animation: {duration: 250}, plugins: {legend: {labels: {boxWidth: 10}}}, scales: {y: {beginAtZero: true, title: {display: true, text: 'P %'}}, x: {grid: {display: false}}}}};
   if (S.charts.cPg24 && S.charts.cPg24.canvas === $('cPg24')) {const ch = S.charts.cPg24; ch.data = pr.data; ch.update()} else mk('cPg24', pr);
 }
+
+
+// ------------------------------------------------------------------ patrol / ambulance deployment (Authority)
+let patrolLayer;
+async function deployPatrol() {
+  if (!patrolLayer) patrolLayer = L.layerGroup().addTo(map);
+  $('pOut').innerHTML = '<span class="mute">Searching every placement…</span>';
+  const d = await API(`/api/patrol?k=${$('pK').value}&minutes=${$('pMin').value}&` + q());
+  patrolLayer.clearLayers();
+  d.covered_ids.forEach(id => {const g = S.segById[id]?.geom; if (g) L.polyline(g, {color: '#38bdf8', weight: 14, opacity: .28, interactive: false}).addTo(patrolLayer)});
+  d.units.forEach((u, i) => L.marker([u.lat, u.lon], {zIndexOffset: 900, icon: L.divIcon({className: '', iconSize: [34, 34], iconAnchor: [17, 17],
+      html: `<div class="cop"><span>🚓</span><b>${i + 1}</b></div>`})})
+    .bindTooltip(`<b>Unit ${i + 1} · ${u.name}</b><br>reaches ${u.covers.length} stretches within ${d.minutes} min<br>adds ${u.new_harm_pct}% of tonight's expected harm`).addTo(patrolLayer));
+  map.fitBounds(L.featureGroup(patrolLayer.getLayers()).getBounds().pad(.15));
+  $('pClear').classList.remove('hide');
+  $('pOut').innerHTML = `<div class="pbar"><div><b style="color:#38bdf8">${d.optimum_pct}%</b><span>harm reachable in ${d.minutes} min (optimal)</span></div>
+     <div><b>${d.random_pct}%</b><span>if parked at random</span></div><div><b>${d.high_covered}/${d.high_total}</b><span>HIGH stretches covered</span></div></div>
+    ${d.units.map((u, i) => `<div class="fix"><span class="cop sm"><span>🚓</span><b>${i + 1}</b></span><span><b>${u.name}</b> · covers ${u.covers.length} stretches · +${u.new_harm_pct}% harm</span></div>`).join('')}
+    <div class="note" style="margin-top:6px">Exact search over all ${d.searched.toLocaleString()} ways to place ${d.k} unit(s) at ${d.candidates} junctions (${d.conditions}).
+     The greedy algorithm (1−1/e guarantee) reaches ${d.greedy_vs_optimum}% of this optimum. Change the hour: the best spots move with the risk.
+     Travel time assumes driving at the speed limit; harm weights are the app's illustrative severity weights.</div>`;
+}
+$('pGo').onclick = deployPatrol;
+$('pClear').onclick = () => {patrolLayer?.clearLayers(); $('pClear').classList.add('hide')};

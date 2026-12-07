@@ -70,6 +70,11 @@
   <div class="card"><h3>💰 Budget optimiser <span class="r mute small">0/1 knapsack over cost-ranked fixes</span></h3>
    <div class="row">Budget ₹ <input type="number" id="budget" value="50" min="1" style="width:80px"> lakh <button id="opt" class="sm">Optimise</button>
     <button id="applyPlan" class="sm ghost hide">Apply this plan</button></div><div id="planOut"></div></div>
+  <div class="card" id="patrolCard"><h3>🚓 Patrol & ambulance deployment <span class="r mute small">max-coverage, exact search</span></h3>
+   <div class="row"><label class="ctl">Units <select id="pK"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    <label class="ctl">Reach within <select id="pMin"><option value="1">1 min</option><option value="2" selected>2 min</option><option value="3">3 min</option></select></label>
+    <button id="pGo" class="sm">🚓 Deploy</button><button id="pClear" class="sm ghost hide">Clear</button></div>
+   <div id="pOut" class="small mute">Where should the police park tonight so they reach the most dangerous stretches fastest? Uses the model's expected harm for the conditions in the top bar.</div></div>
   <div class="card"><h3>📍 Top black spots right now <span class="r"><button class="sm ghost" id="audit" title="Printable audit report for the current conditions (save as PDF from the print dialog)">🖨 Report</button> <button class="sm ghost" id="csv">⬇ CSV</button> <button class="sm danger" id="rfix">Reset fixes</button></span></h3>
    <div class="small mute">Ranked by expected harm = P(accident) × severity-weighted outcome, for the scenario in the top bar.</div><div id="spots"></div></div>
   <div class="card"><h3>🔥 Historical hotspot clusters <span class="r mute small">DBSCAN on serious + fatal crashes</span></h3><div id="hot"></div></div>

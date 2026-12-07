@@ -312,6 +312,62 @@ def warm_cache(fixes_map):
     harm_many(keys)
 
 
+def _travel_s_from(src):
+    """Patrol travel time (s) from a junction to every junction, driving at the speed limit."""
+    import heapq
+    tt = (SEGS.length_m / (SEGS.speed_limit / 3.6)).values
+    dist, pq = {src: 0.0}, [(0.0, src)]
+    while pq:
+        d, n = heapq.heappop(pq)
+        if d > dist.get(n, math.inf): continue
+        for m, sid in ADJ.get(n, []):
+            nd = d + tt[SEG_BY_ID[sid]]
+            if nd < dist.get(m, math.inf): dist[m] = nd; heapq.heappush(pq, (nd, m))
+    return dist
+
+
+def patrol_plan(harm, k=4, minutes=5.0):
+    """Where to park k patrol / ambulance units so the most expected harm is reachable within `minutes`.
+    Maximum-coverage problem. Greedy gives a (1 - 1/e) guarantee; the network is small, so we ALSO search every
+    placement exactly and deploy the true optimum (and report how close greedy came)."""
+    from itertools import combinations, islice
+    nodes = sorted(ADJ); T = minutes * 60
+    tt = (SEGS.length_m / (SEGS.speed_limit / 3.6)).values
+    D = {n: _travel_s_from(n) for n in nodes}
+    cov = np.array([[min(D[n].get(u, math.inf), D[n].get(v, math.inf)) + tt[i] / 2 <= T
+                     for i, (u, v) in enumerate(zip(SEGS.u, SEGS.v))] for n in nodes])      # node x segment
+    h = np.asarray(harm, float); total = h.sum()
+    # greedy
+    got, chosen = np.zeros(len(h), bool), []
+    for _ in range(k):
+        gains = ((cov & ~got) * h).sum(1); j = int(np.argmax(gains)); chosen.append(j); got |= cov[j]
+    greedy = float(h[got].sum())
+    # exact: every placement of k units (bitmask OR, chunked)
+    bits = (cov.astype(np.uint64) << np.arange(len(h), dtype=np.uint64)).sum(1).astype(np.uint64)
+    best, best_set, searched = -1.0, None, 0
+    combos = combinations(range(len(nodes)), k)
+    while True:
+        chunk = np.array(list(islice(combos, 200000)), dtype=np.int64)
+        if not len(chunk): break
+        m = np.bitwise_or.reduce(bits[chunk], axis=1)
+        val = (((m[:, None] >> np.arange(len(h), dtype=np.uint64)) & np.uint64(1)).astype(np.float64)) @ h
+        j = int(np.argmax(val)); searched += len(chunk)
+        if val[j] > best: best, best_set = float(val[j]), [int(x) for x in chunk[j]]
+    # random placement baseline (what "park them anywhere" achieves on average)
+    rng = np.random.default_rng(0)
+    rnd = np.mean([h[cov[rng.choice(len(nodes), k, replace=False)].any(0)].sum() for _ in range(400)])
+    units, seen = [], np.zeros(len(h), bool)
+    for j in sorted(best_set, key=lambda j: -(cov[j] * h).sum()):
+        n = nodes[j]; nd = NODES.set_index("id").loc[n]; new = cov[j] & ~seen; seen |= cov[j]
+        units.append(dict(node=int(n), name=str(nd["name"]), lat=float(nd.lat), lon=float(nd.lon),
+                          covers=[int(SEGS.id[i]) for i in np.where(cov[j])[0]], new_harm_pct=round(100 * float(h[new].sum()) / total, 1)))
+    covered = cov[best_set].any(0)
+    return dict(k=k, minutes=minutes, units=units, covered_ids=[int(SEGS.id[i]) for i in np.where(covered)[0]],
+                optimum_pct=round(100 * best / total, 1), greedy_pct=round(100 * greedy / total, 1),
+                greedy_vs_optimum=round(100 * greedy / best, 1) if best > 0 else 100.0,
+                random_pct=round(100 * float(rnd) / total, 1), searched=searched, candidates=len(nodes))
+
+
 def optimise_budget(budget_inr, fixes_map, top_n=20):
     """0/1 knapsack (dynamic programming, Rs 10k units) over the best fixes of the riskiest segments.
     Assumes fixes on different segments are independent; at most 2 fixes per segment considered."""

@@ -104,6 +104,17 @@ def segment_detail(sid):
         history_fatal=int(((core.ACC.segment_id == sid) & (core.ACC.severity == "fatal")).sum()))
 
 
+@app.get("/api/patrol")
+def patrol():
+    """Where to station k patrol / ambulance units right now (exact maximum coverage of expected harm)."""
+    (h, w, we, m), fm, rw, X, p, sev, harm = scored()
+    k = max(1, min(6, int(request.args.get("k", 3)))); mins = max(.5, min(5.0, float(request.args.get("minutes", 2))))
+    r = core.patrol_plan(harm, k, mins)
+    hi = {int(core.SEGS.id[i]) for i in range(len(p)) if core.band(p[i]) == "high"}
+    return jsonify({**r, "high_total": len(hi), "high_covered": len(hi & set(r["covered_ids"])),
+                    "conditions": f"{h:02d}:00 {WEATHER_LABEL[w]}{' weekend' if we else ''}"})
+
+
 @app.post("/api/whatif")
 def whatif():
     """AI Playground: score a road the user designs with sliders. Same model, same exact Shapley, same physics."""
