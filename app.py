@@ -2,7 +2,7 @@
 import csv, datetime as dt, io, json, math, os, sqlite3, threading, urllib.error, urllib.request
 from flask import Flask, jsonify, request, send_from_directory, Response
 from config import *
-import core
+import core, nlu
 
 app = Flask(__name__, static_folder="static")
 
@@ -102,6 +102,13 @@ def segment_detail(sid):
         speed_limit=int(s.speed_limit), applied=[FIXES[k]["label"] for k in ap],
         fixes=core.rank_fixes(i, ap)[:5], history=int((core.ACC.segment_id == sid).sum()),
         history_fatal=int(((core.ACC.segment_id == sid) & (core.ACC.severity == "fatal")).sum()))
+
+
+@app.post("/api/ask")
+def ask():
+    """'Ask Road AI': rule-based Hinglish/English command parser (no LLM). The browser then runs the action."""
+    text = (request.get_json(force=True) or {}).get("text", "")[:300]
+    return jsonify(text=text, **nlu.parse(text, set(int(n) for n in core.NODES.id)), parser="rule-based keywords (English + Roman Hinglish), no LLM")
 
 
 @app.get("/api/scan")

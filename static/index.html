@@ -15,7 +15,10 @@
  <span class="seg" id="lang"><button data-l="en" class="on">EN</button><button data-l="hi">हिं</button></span>
  <span class="mchip" id="mchip" title="Road-risk model in use"><i></i>loading model…</span>
  <button class="ghost sm" id="live" title="Use the current time and live weather">📡 Live: <span id="liveTxt">loading…</span></button>
+ <form class="ask" id="askForm" autocomplete="off"><button type="button" id="askMic" title="Speak (needs a browser with speech recognition)">🎙️</button>
+  <input id="askIn" placeholder='Ask Road AI… "raat 11 baje baarish mein Bennett ka safe rasta"'><button type="submit" class="sm">Ask</button></form>
 </header>
+<div id="askReply" class="askreply hide"></div>
 <main>
 <div class="mapwrap"><div id="map"></div>
  <div id="fcBadge" class="fcbadge hide"></div>

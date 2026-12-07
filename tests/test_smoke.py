@@ -179,13 +179,30 @@ def test_scan_real_roads_live_and_snapshot_fallback():
         osm._overpass_live, osm.SNAPSHOT, osm._SCAN_CACHE = real_live, real_snap, {}
 
 
+def test_ask_road_ai_hinglish_parser():
+    """'Ask Road AI' rule-based parser: Roman Hinglish + English commands -> settings + action."""
+    import nlu
+    P = lambda t: nlu.parse(t, set(range(30)))
+    a = P("raat 11 baje tez baarish mein Pari Chowk se Bennett ka safe rasta")
+    assert (a["hour"], a["weather"], a["src"], a["dst"], a["mode"], a["action"]) == (23, "heavy_rain", 6, 23, "safest", "route")
+    b = P("from pari chowk to bennett university at 9 pm in rain on sunday fastest")
+    assert (b["hour"], b["weather"], b["weekend"], b["mode"]) == (21, "rain", 1, "fastest")
+    assert P("subah 7 baje kohre mein Bennett jaana hai")[ "hour"] == 7 and P("kohra")["weather"] == "fog"
+    assert P("sabse khatarnak sadak kaunsi hai")["action"] == "blackspot" and P("police kahan khadi karein")["action"] == "patrol"
+    assert P("drive shuru karo")["action"] == "drive" and P("agle 24 ghante ka forecast")["action"] == "forecast"
+    assert (P("12 am")["hour"], P("12 pm")["hour"], P("raat 2 baje")["hour"], P("shaam 7 baje")["hour"]) == (0, 12, 2, 19)
+    assert P("kuch bhi random")["action"] is None
+    r = C.post("/api/ask", json={"text": "23:00 heavy rain weekend"}).get_json()
+    assert (r["hour"], r["weather"], r["weekend"], r["action"]) == (23, "heavy_rain", 1, "conditions") and "no LLM" in r["parser"]
+
+
 def test_frontend_widgets_present():
     """The UI pieces the demo relies on are served: danger list, forecast card, driving HUD, trip scorecard."""
     html = C.get("/").get_data(as_text=True)
     js = C.get("/static/app.js").get_data(as_text=True)
-    for el in ('id="danger"', 'id="fcCard"', 'id="hud"', 'id="trip"', 'id="mchip"', 'id="audit"', 'id="camBox"', 'id="patrolCard"'):
+    for el in ('id="danger"', 'id="fcCard"', 'id="hud"', 'id="trip"', 'id="mchip"', 'id="audit"', 'id="camBox"', 'id="patrolCard"', 'id="askForm"'):
         assert el in html, el
-    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast", "function auditReport", "function camFrame", "function pgRun", "function deployPatrol", "function runScan"):
+    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast", "function auditReport", "function camFrame", "function pgRun", "function deployPatrol", "function runScan", "function askRun"):
         assert fn in js, fn
 
 

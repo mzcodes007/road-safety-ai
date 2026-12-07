@@ -832,7 +832,7 @@ async function deployPatrol() {
       html: `<div class="cop"><span>🚓</span><b>${i + 1}</b></div>`})})
     .bindTooltip(`<b>Unit ${i + 1} · ${u.name}</b><br>reaches ${u.covers.length} stretches within ${d.minutes} min<br>adds ${u.new_harm_pct}% of tonight's expected harm`).addTo(patrolLayer));
   map.fitBounds(L.featureGroup(patrolLayer.getLayers()).getBounds().pad(.15));
-  $('pClear').classList.remove('hide');
+  $('pClear').classList.remove('hide'); S.patrol = d;
   $('pOut').innerHTML = `<div class="pbar"><div><b style="color:#38bdf8">${d.optimum_pct}%</b><span>harm reachable in ${d.minutes} min (optimal)</span></div>
      <div><b>${d.random_pct}%</b><span>if parked at random</span></div><div><b>${d.high_covered}/${d.high_total}</b><span>HIGH stretches covered</span></div></div>
     ${d.units.map((u, i) => `<div class="fix"><span class="cop sm"><span>🚓</span><b>${i + 1}</b></span><span><b>${u.name}</b> · covers ${u.covers.length} stretches · +${u.new_harm_pct}% harm</span></div>`).join('')}
@@ -867,3 +867,66 @@ async function runScan(again) {
   el.querySelectorAll('a[data-ll]').forEach(a => a.onclick = e => {e.preventDefault(); map.flyTo(a.dataset.ll.split(',').map(Number), 17)});
 }
 function clearScan() {S.scan = null; scanLayer.clearLayers(); $('scanBadge').classList.add('hide')}
+
+
+// ------------------------------------------------------------------ Ask Road AI: Hinglish voice / text commands (rule-based)
+const sleep2 = ms => new Promise(r => setTimeout(r, ms));
+function askShow(html, speak) {const el = $('askReply'); el.innerHTML = html + '<button class="askx" id="askX">✕</button>'; el.classList.remove('hide');
+  $('askX').onclick = () => el.classList.add('hide'); clearTimeout(S.askT); S.askT = setTimeout(() => el.classList.add('hide'), 16000);
+  if (speak) {const lang = S.lang; S.lang = 'en'; say(speak); S.lang = lang}}
+function setTab(t) {document.querySelector(`.tabs [data-t="${t}"]`).click()}
+const condTxt = () => `${String(S.hour).padStart(2, '0')}:00 ${cfg.weathers[S.weather]}${S.weekend ? ' weekend' : ''}`;
+async function askRun(text) {
+  if (!text.trim()) return;
+  askShow(`🤖 <i>"${esc(text)}"</i><br>Samajh raha hoon…`);
+  const a = await post('/api/ask', {text});
+  let changed = false;
+  if (a.hour !== null) {$('hour').value = a.hour; S.hour = a.hour; $('hourv').textContent = `${a.hour}:00`; changed = true}
+  if (a.weather) {$('wx').value = a.weather; S.weather = a.weather; changed = true}
+  if (a.weekend !== null) {$('weekend').checked = !!a.weekend; S.weekend = a.weekend; changed = true}
+  if (changed) {manual(); S.alerted.clear(); updatePhysics(); await refresh()}
+  const heard = `🤖 <i>"${esc(text)}"</i> <span class="mute small">· understood: ${a.understood.join(', ') || 'nothing'}</span><br>`;
+  let msg = '', speak = '';
+  const nHigh = () => S.segs.filter(s => s.band === 'high').length;
+  if (a.action === 'route' || a.action === 'drive') {
+    setTab('driver'); if (S.rmode === 'osm') document.querySelector('#rmode [data-m=demo]').click();
+    if (a.dst !== null) {$('to').value = a.dst; if (a.src !== null) $('from').value = a.src; else if (+$('from').value === a.dst) $('from').value = cfg.demo_from}
+    if (a.dst !== null || a.src !== null || !S.routes || a.action === 'route') {resetDrive(); await planRoute()}
+    if (a.mode && S.routes) {S.pick = a.mode; renderRoutes(); setPath(); resetDrive()}
+    const R = S.routes, fz = R.fastest.danger_zones.length, sz = R.safest.danger_zones.length, pick = R[S.pick];
+    const from = $('from').selectedOptions[0].text, to = $('to').selectedOptions[0].text;
+    msg = `<b>${from} → ${to}</b>, ${condTxt()}: fastest route par <b>${fz}</b> danger point${fz === 1 ? '' : 's'}, safest par <b>${sz}</b>. `
+      + `${S.pick === 'safest' ? 'Safest' : 'Fastest'} route select kiya (${pick.km} km, ${pick.minutes} min, risk index ${pick.avg_index}).`
+      + (pick.danger_zones.length ? ' Voice sirf laal ⚠ points par bolegi.' : ' Is route par koi danger point nahi, voice chup rahegi.');
+    speak = `${S.pick} route selected. ${pick.danger_zones.length} danger point${pick.danger_zones.length === 1 ? '' : 's'} on this route.`;
+    if (a.action === 'drive') {await sleep2(300); if (!S.running) $('go').click(); msg += ' Drive shuru!'; speak += ' Starting the drive.'}
+  } else if (a.action === 'blackspot') {
+    setTab('auth'); const d = await API('/api/dashboard?' + q()); const s = d.spots[0];
+    msg = `${condTxt()} par sabse khatarnak: <b>${esc(s.name)}</b>, risk index <b>${s.index}</b> (${s.band.toUpperCase()}). Kyun: ${s.reasons.join(', ')}. Sabse sasta asardaar fix: ${s.fixes[0] ? `${esc(s.fixes[0].label)} (${inr(s.fixes[0].cost)})` : '-'}. Explain khol raha hoon.`;
+    speak = `The most dangerous stretch right now is ${s.name}, risk index ${Math.round(s.index)}.`; openDetail(s.id);
+  } else if (a.action === 'patrol') {
+    setTab('auth'); await deployPatrol(); const d = S.patrol;
+    msg = `${d.k} patrol units ${d.minutes} min ke andar <b>${d.optimum_pct}%</b> expected harm tak pahunch sakte hain (random jagah: ${d.random_pct}%). Jagah: ${d.units.map(u => u.name).join(', ')}.`;
+    speak = `Deploy ${d.k} units at ${d.units.map(u => u.name).join(', ')}.`;
+  } else if (a.action === 'scan') {
+    msg = 'Map par dikh rahi har asli sadak OpenStreetMap se laake AI se score kar raha hoon…'; speak = 'Scanning every real road in view.'; runScan(false);
+  } else if (a.action === 'forecast') {
+    setTab('driver'); if (!S.fc) await loadForecast(); const pk = S.fc.peak, sf = S.fc.safest;
+    msg = `Agle 24 ghante: sabse khatarnak <b>${pk.label}</b> (${pk.high} HIGH stretches), sabse safe <b>${sf.label}</b>. Map par time-lapse chala raha hoon.`;
+    speak = `Most dangerous hour ${pk.label}. Safest hour ${sf.label}.`; if (!S.fcPlaying) $('fcPlay').click();
+  } else if (a.action === 'conditions') {
+    msg = `Set kiya: <b>${condTxt()}</b>. Network par ab <b>${nHigh()}</b> HIGH-risk stretches hain.`; speak = `${nHigh()} high risk stretches now.`;
+  } else {
+    msg = 'Samajh nahi aaya. Try karo: <i>"raat 11 baje tez baarish mein Bennett ka safe rasta"</i>, <i>"sabse khatarnak sadak"</i>, <i>"police kahan khadi karein"</i>, <i>"drive shuru karo"</i>, <i>"agle 24 ghante"</i>.';
+  }
+  askShow(heard + msg + `<div class="mute small" style="margin-top:4px">${a.parser}</div>`, speak);
+}
+$('askForm').onsubmit = e => {e.preventDefault(); askRun($('askIn').value)};
+$('askMic').onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return askShow('🎙️ Is browser mein speech recognition nahi hai: type karke Ask dabao.');
+  const r = new SR(); r.lang = 'en-IN'; r.interimResults = true; $('askMic').classList.add('rec');
+  r.onresult = e => {const t = [...e.results].map(x => x[0].transcript).join(' '); $('askIn').value = t; if (e.results[e.results.length - 1].isFinal) askRun(t)};
+  r.onerror = e => askShow(`🎙️ Mic error (${e.error}). Mic ke liye internet + permission chahiye; type karke bhi pooch sakte ho.`);
+  r.onend = () => $('askMic').classList.remove('rec'); r.start();
+};
