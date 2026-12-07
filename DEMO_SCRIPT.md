@@ -1,8 +1,8 @@
-# Road Safety AI v2: Final Evaluation Script (about 12 minutes)
+# Road Safety AI v2: Final Evaluation Script (about 13 minutes)
 
-**Teen bolne wale, time lagbhag barabar (~4 min each):**
-- **Ishika** (simple parts): problem, Driver demo, 24-hour forecast, closing
-- **Mukund** (technical): "hardcoded nahi hai" ka proof (danger points + physics), behaviour AI, Model Lab, hotspots
+**Teen bolne wale, time lagbhag barabar (~4-4.5 min each):**
+- **Ishika** (simple parts): problem, Driver demo + HUD + trip scorecard, 24-hour forecast, closing
+- **Mukund** (technical): "hardcoded nahi hai" ka proof (danger points + physics), behaviour AI, Model Lab, hotspots, Real UK data
 - **Khushi** (technical): Any place (real roads), Authority tab: black spots, Shapley, cheapest safe plan, budget
 
 > **Demo se 5 min pehle:**
@@ -25,9 +25,9 @@ Humara system teen logon ki madad karta hai:
 2. **Traffic authority**: kaunsi sadak sabse khatarnak hai, kyun hai, aur kam budget mein kya theek karein.
 3. **Analyst**: poora model evaluation.
 
-Ek baat hum pehle hi saaf bata dein: road-risk model **synthetic data** par trained hai, kyunki India ka crash-level data public nahi hai. Ye app mein bhi likha hai."
+Ek baat hum pehle hi saaf bata dein: road-risk model **synthetic data** par trained hai, kyunki India ka crash-level data public nahi hai. Lekin crash kitna gambhir hoga (severity), wo model **asli UK sarkari data ke 1 lakh crashes** par trained hai. Ye sab app mein likha hai."
 
-## 2. ISHIKA: Driver demo (1:15 to 3:00)
+## 2. ISHIKA: Driver demo + HUD + scorecard (1:15 to 3:30)
 
 **Click:** Driver tab. Route planner mein **Pari Chowk → Bennett University** pehle se hai → **Plan**.
 
@@ -42,10 +42,16 @@ Ek baat hum pehle hi saaf bata dein: road-risk model **synthetic data** par trai
 "Dekhiye, gaadi ka muh bhi usi taraf hai jidhar wo ja rahi hai."
 *(Voice aaye tab:)* "Danger point 1 se pehle alert aaya, aur reason bhi bataya: jaise weather ya history of accidents."
 
-**Click:** **हिं** dabao. Agle danger point par Hindi voice aayegi.
+**Dikhao:** map par neeche-left **HUD** (car ke dashboard jaisa).
+"Ye driver ka dashboard hai: gaadi ki speed aur saath mein **advised speed ka sign**. Speed zyada ho to number laal ho jaata hai. Neeche bar batata hai **agla danger point kitni door hai**, aur andar pahunchte hi likha aata hai **IN DANGER ZONE**."
+
+**Click:** top bar mein **EN ke bagal wala Hindi button** dabao. Agle danger point par Hindi voice aayegi.
 "Hindi mein bhi, taaki har driver samajh sake."
 
-## 3. ISHIKA: 24-ghante ka risk forecast (3:00 to 3:45)
+*(Gaadi Bennett pahunche to:)* **🏁 Trip scorecard** apne aap khulta hai.
+"Jaise cricket match ke baad scorecard aata hai, waise hi har trip ke baad driver ka **safety score** 100 mein se. Kitna time advised speed se upar chale, kitna time thake/aggressive the, kitne critical alerts aaye. Formula screen par likha hai, ye simple rule hai, ML model nahi. Neeche tips bhi milti hain." → **Close**.
+
+## 3. ISHIKA: 24-ghante ka risk forecast (3:30 to 4:15)
 
 **Click:** Reset. Driver tab mein **🔮 Next 24 h risk forecast** card → **▶ Play on map**.
 
@@ -54,7 +60,7 @@ Ek baat hum pehle hi saaf bata dein: road-risk model **synthetic data** par trai
 
 ---
 
-## 4. MUKUND: "Ye hardcoded nahi hai" (3:45 to 6:00)
+## 4. MUKUND: "Ye hardcoded nahi hai" (4:15 to 6:30)
 
 "Sir, pichli baar lag sakta tha ki alerts hardcoded hain, isliye ab hum dikhate hain ki voice **kab aur kyun** bolti hai.
 
@@ -75,7 +81,7 @@ Baarish mein friction μ 0.70 se 0.35 ho jaata hai, stopping distance badhti hai
 **Click:** Driver state **😴 Drowsy** → Start.
 "Behaviour AI 9 sensor features dekhta hai: PERCLOS (aankh kitni der band), yawns, lane deviation, harsh braking. Sensors abhi **simulated** hain. Drowsy hone par **ek baar** driver warning aati hai, aur drowsy driver HIGH danger point par aaye to alert **CRITICAL** ho jaata hai. Ise **alert fusion** kehte hain."
 
-## 5. MUKUND: Model Lab + hotspots (6:00 to 7:45)
+## 5. MUKUND: Model Lab + hotspots + Real UK data (6:30 to 9:00)
 
 **Click:** 🧠 Model Lab.
 
@@ -89,9 +95,17 @@ Baarish mein friction μ 0.70 se 0.35 ho jaata hai, stopping distance badhti hai
 **Click:** 📊 Analytics. Map ke layer box mein **Hotspot clusters (DBSCAN)** on karo.
 "Purane crashes par **DBSCAN** clustering se hotspots nikale. Raat, weekend aur monsoon mein accidents zyada hain. Ye data synthetic hai, upar label laga hai."
 
+**Click:** Analytics mein **🇬🇧 Real UK data (STATS19)**.
+"Ab **asli data**: UK Department for Transport ka STATS19, 2024 ke **1,00,924 police-reported crashes**, jinme 1,502 fatal. Isse humne **severity model** train kiya jo app ab use karta hai: macro-F1 **0.315**, baseline 0.288, fatal crashes ka 52% recall. Number chhota lagta hai, par sirf road, time aur mausam se severity predict karna mushkil hai, aur hum jo aaya wahi bata rahe hain.
+
+**Dekhiye light condition wala chart:** andhere mein bina street light ke **4.6% crashes fatal**, din mein sirf **1.25%**. Yaani lagbhag 3.7 guna. Isiliye Authority tab LED lighting recommend karta hai."
+
+**Scroll:** London ka map.
+"Yahan asli data par DBSCAN: 150 metre ke andar ek saal mein 6 ya zyada serious/fatal crashes = black spot. Ye MoRTH ke rule (500 metre, 3 saal, 5 crashes) ke kareeb hai. London mein **11 asli black spots** mile."
+
 ---
 
-## 6. KHUSHI: Any place: asli sadkein (7:45 to 8:45)
+## 6. KHUSHI: Any place: asli sadkein (9:00 to 10:00)
 
 **Click:** Driver tab → **🌍 Any place (real roads)** → **Plan on real roads**.
 
@@ -101,11 +115,11 @@ Imaandaari se: asli sadak par **curvature, junctions aur road class measure** ho
 
 **Click:** wapas **🧪 Demo network**.
 
-## 7. KHUSHI: Authority tab (8:45 to 11:30)
+## 7. KHUSHI: Authority tab (10:00 to 12:45)
 
 **Click:** 🏛️ Authority.
 
-"Ye traffic police ya NHAI ke liye hai. Black spots **expected harm** se rank hote hain: accident ki probability × kitna gambhir hoga."
+"Ye traffic police ya NHAI ke liye hai. Black spots **expected harm** se rank hote hain: accident ki probability × kitna gambhir hoga. 'Kitna gambhir' wala hissa asli UK crash data par trained model se aata hai."
 
 **Click:** **#1** black spot par **Explain**.
 
@@ -129,11 +143,11 @@ Imaandaari se: asli sadak par **curvature, junctions aur road class measure** ho
 
 ---
 
-## 8. ISHIKA: Closing (11:30 to 12:00)
+## 8. ISHIKA: Closing (12:45 to 13:15)
 
 "Sir, summary: humara system **predict** karta hai (kahan aur kab khatra hai, agle 24 ghante tak), **explain** karta hai (kyun), **alert** karta hai (sirf asli danger points par), aur **plan** karta hai (kam budget mein sabse zyada fayda).
 
-Limitations hum maante hain: road-risk model synthetic data par hai, driver sensors simulated hain, aur fix costs assumption hain.
+Limitations hum maante hain: road-risk model synthetic data par hai (severity model asli UK data par), driver sensors simulated hain, aur fix costs assumption hain.
 Aage: iRAD jaisa asli Indian crash data, phone camera se asli drowsiness detection, aur MoRTH ke tables se validation. Thank you!"
 
 ---
@@ -170,3 +184,19 @@ Aage: iRAD jaisa asli Indian crash data, phone camera se asli drowsiness detecti
    A: Exhaustive search. 9 fixes ke saare subsets (2⁹ = 512) ek batch mein score karte hain, phir jo target band tak pahunche unme sabse kam cost wala. Test check karta hai ki plan ka koi bhi fix hatao to target nahi milta.
 3. **Q: Budget optimiser se kya fark hai?**
    A: Budget optimiser poore network ke liye hai (knapsack, kaunsi sadak par kya). Counterfactual ek sadak ke liye hai, ek specific condition (jaise raat + baarish) mein. Aur jab LOW possible hi nahi, to wo saaf bolta hai, jaise heavy rain mein: tab driver alerts zaroori hain.
+
+### D. Driving HUD + trip scorecard (Ishika simple)
+1. **Q: Trip score kaise nikalta hai? Kya ye ML hai?**
+   A: Nahi, simple aur transparent rule hai: 100 − 60 × (advised speed se upar chalne ka time share) − 60 × (drowsy/aggressive time share) − 5 × (critical alerts). Formula screen par likha hai.
+2. **Q: Advised speed kahan se aati hai?**
+   A: Physics se: sadak ka mod (curvature) aur mausam ka friction. Baarish ya andhera ho to advised speed kam ho jaati hai, aur ye speed limit se kabhi zyada nahi hoti.
+3. **Q: "Next danger" countdown kya hai?**
+   A: Route par agla HIGH danger point kitne metre door hai. Bar par stopping distance ka marker hai, uske andar aate hi voice alert bolta hai.
+
+### E. Real UK data (Mukund)
+1. **Q: UK ka data kyun, India ka kyun nahi?**
+   A: India ka crash-level data (iRAD) public nahi hai; MoRTH sirf state-level totals deta hai. UK STATS19 open licence par har crash ki location, time, mausam, light aur severity deta hai.
+2. **Q: Road-risk model bhi UK data par kyun nahi?**
+   A: STATS19 mein sirf crash hote hain, safe nikli gaadiyon (traffic exposure) ka data nahi. Probability seekhne ke liye dono chahiye. Isliye UK data se sirf severity seekhi; road-risk synthetic hai, aur ye saaf likha hai.
+3. **Q: Fatal 56% kaise? Asli mein to 1.5% hi fatal hote hain.**
+   A: Model class-balanced hai, taaki rare fatal crash ignore na ho. Isliye uska fatal % ek relative score hai (do sadakon ko compare karne ke liye), asli share nahi. Ye app mein bhi likha hai.

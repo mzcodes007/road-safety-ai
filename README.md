@@ -12,7 +12,7 @@ venv\Scripts\activate                 # Windows   |   source venv/bin/activate (
 pip install -r requirements.txt
 python train_models.py                # ~35 s: generates data, trains + compares all models, saves charts
 python app.py                         # open http://127.0.0.1:5000
-python tests/test_smoke.py            # 14 end-to-end tests (run after every change)
+python tests/test_smoke.py            # 15 end-to-end tests (run after every change)
 ```
 - If you skip `train_models.py`, `app.py` trains automatically on first start. It also retrains when your scikit-learn version differs from the one the models were saved with.
 - **Any place (real roads):** in the Route planner, switch to 🌍 Any place. Search any two places (OpenStreetMap search) or click the map twice. The app fetches up to 3 real road routes (OSRM), cuts them into ~500 m stretches, and the AI scores each stretch. You then get fastest vs safest on real roads, colour-coded by risk, and can drive it with live alerts. This needs internet; the Demo network works offline.
@@ -38,6 +38,14 @@ python tests/test_smoke.py            # 14 end-to-end tests (run after every cha
   combination of applicable fixes (up to 2⁹ = 512, one batched prediction) for the selected conditions. It returns the
   cheapest plan that makes the stretch LOW; if LOW is impossible, the cheapest plan that leaves HIGH. When the
   weather and time drive the risk and no fix helps enough, it says so. **Apply this plan** applies it.
+- **Driving HUD** (on the map while driving): current speed vs the advised-speed sign (turns red when over), a
+  countdown bar to the next danger point with the stopping-distance look-ahead marked, "IN DANGER ZONE" inside one,
+  and the driver state.
+- **🏁 Trip scorecard** at the end of every drive: score out of 100 with grade, time over the advised speed, time
+  drowsy/aggressive, critical alerts, a behaviour chart and tips. The score is a simple open rule, not an ML model:
+  `100 − 60 × (share of time above advised speed) − 60 × (share of time drowsy/aggressive) − 5 × (critical alerts)`.
+- **Header model chip** shows the live model (Hist Gradient Boosting, ROC-AUC, calibrated, severity on real UK data).
+- **UI polish:** gradient header and cards, active-tab accent, hover states, thin scrollbars, fade-in.
 - **Place search fix:** "Bennett University, Greater Noida" now resolves: the search retries without the city
   suffix. Pari Chowk and Bennett University also resolve offline.
 - New endpoints: `GET /api/forecast`, `GET /api/counterfactual/<segment_id>`. Route responses now carry
@@ -52,7 +60,11 @@ python real_data.py          # downloads the official 2024 UK crash file (~19 MB
 - **What it powers:**
   - a **real severity model** (slight / serious / fatal) that the app uses automatically instead of the synthetic one;
   - a **🇬🇧 Real UK data** view in Analytics (real hour/day/month patterns, % fatal by light condition and speed limit);
-  - **real black-spot clusters** (DBSCAN) on a map of the busiest UK city area.
+  - **real black-spot clusters** on a map of the busiest UK city area (London): DBSCAN with ≥ 6 serious/fatal
+    crashes within 150 m in one year (close to MoRTH's rule of 5 crashes within 500 m over 3 years) gives 11 clusters.
+- **Result (2024 file, 100,924 crashes):** severity macro-F1 **0.315** vs 0.288 for a baseline; fatal recall 0.52.
+  Severity is hard to predict from road/time/weather alone, and we report it as it is. The model is class-balanced,
+  so its fatal % is a relative score for comparing stretches, not a real-world share (real fatal share ≈ 1.5%).
 - **Why not a real road-risk model?** STATS19 lists crashes only. Learning crash *probability* also needs exposure (traffic that passed safely), which open data doesn't provide. So the road-risk model stays on the synthetic Greater Noida data, and this is said openly in the app.
 - **If the download is blocked:** download the 2024 collision CSV in your browser from data.dft.gov.uk and run `python real_data.py --file <that file>`.
 - **Indian data:** MoRTH ("Road Accidents in India") and NCRB publish only **state-level totals** (by time of day, weather, road type). Those tables can't train a location model, but they are the reference for future validation. iRAD crash-level data is not public.
@@ -85,7 +97,7 @@ python real_data.py          # downloads the official 2024 UK crash file (~19 MB
 | `real_data.py` | REAL UK STATS19 crash data: download, map to our features, real severity model, real patterns, real hotspots |
 | `app.py` | Flask REST API (26 endpoints) incl. 24 h forecast and counterfactual |
 | `static/` | single-page UI (Driver, Authority, Analytics, Model Lab) |
-| `tests/test_smoke.py` | 14 end-to-end tests |
+| `tests/test_smoke.py` | 15 end-to-end tests |
 | `DEMO_SCRIPT.md` | final-evaluation script (3 speakers) + viva Q&A |
 
 ## Demo script (5 minutes; the full 3-speaker version is in `DEMO_SCRIPT.md`)
@@ -97,7 +109,7 @@ python real_data.py          # downloads the official 2024 UK crash file (~19 MB
 6. **Model Lab:** model comparison, ROC/PR, calibration, confusion matrices, and how the pipeline fits together.
 
 ## Honest limitations
-- All data is **synthetic** but statistically structured (labelled everywhere). The next step is iRAD / MoRTH crash data, OSM geometry and the UAH-DriveSet / NTHU-DDD driver datasets.
+- The **road-risk model is trained on synthetic data** (labelled everywhere). The severity model and the Real UK analytics use real UK STATS19 crashes once `real_data.py` has run. Indian iRAD crash-level data is not public; MoRTH tables are state-level only. The next step is UAH-DriveSet / NTHU-DDD for driver behaviour.
 - Fix costs and their effects are illustrative assumptions, and the budget optimiser assumes fixes on different stretches don't interact. The cheapest-safe-plan search uses the same assumed costs.
 - The 24 h forecast uses a real weather forecast, but the risk it shows comes from the synthetic-trained model, so it is relative risk (which hour is worse), not a crash count.
 - Driver behaviour is simulated from sensor-like features. A real deployment needs a phone IMU and camera (PERCLOS) pipeline.

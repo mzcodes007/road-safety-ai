@@ -9,7 +9,7 @@ Leaflet/Chart.js frontend. Explain things to the user in simple Hinglish with ev
 - `python train_models.py` (~35 s) - generates synthetic data, trains + compares models, writes `models/` and `static/reports/`
 - `python real_data.py` (optional) - downloads UK STATS19 2024 crashes, trains the real severity model
 - `python app.py` - http://127.0.0.1:5000
-- `python tests/test_smoke.py` - 14 end-to-end tests; run after every change
+- `python tests/test_smoke.py` - 15 end-to-end tests; run after every change
 
 ## Files
 - `config.py` - all settings: features, physics constants, fix catalogue (INR costs), severity weights, pinned places
@@ -19,7 +19,7 @@ Leaflet/Chart.js frontend. Explain things to the user in simple Hinglish with ev
 - `train_models.py` - temporal split (train 2021-22 / validate 2023 / test 2024), 5 road-risk models, isotonic calibration, recall-targeted threshold, severity + behaviour + IsolationForest, charts
 - `core.py` - risk engine: scoring, exact Shapley (12 groups, 4096 coalitions), physics alerts, alert fusion, routing, danger zones (HIGH stretches, merged), fix ranking, counterfactual cheapest-safe-plan search, knapsack budget optimiser, DBSCAN hotspots, analytics, real-road scoring
 - `osm.py` - "Any place" mode: Nominatim search (retries without the city suffix; pinned places resolve offline) + OSRM routes, densified to ~20 m points, cut into 500 m stretches
-- `real_data.py` - UK STATS19 -> our feature schema; real severity model, patterns, real hotspots
+- `real_data.py` - UK STATS19 -> our feature schema; real severity model (class-balanced, macro-F1 0.315 vs 0.288 baseline), patterns, real hotspots (DBSCAN 150 m / 6 crashes -> 11 London clusters)
 - `app.py` - Flask API (26 endpoints, incl. `/api/forecast` 24 h Open-Meteo forecast -> per-hour bands, and `/api/counterfactual/<id>`); `static/index.html`, `static/app.js`, `static/style.css`; vendored libs in `static/vendor/`
 - `DEMO_SCRIPT.md` - final-evaluation script (Ishika / Mukund / Khushi) + viva Q&A for the new features
 
@@ -29,7 +29,8 @@ Leaflet/Chart.js frontend. Explain things to the user in simple Hinglish with ev
 
 ## Current results (synthetic data, may shift slightly per scikit-learn version)
 Winner road model: Hist Gradient Boosting. 2024 test ROC-AUC 0.912, PR-AUC 0.689 (LR baseline 0.675), recall 84%,
-precision 43%, Brier 0.066. Behaviour model macro-F1 0.962. Severity (synthetic) macro-F1 0.40.
+precision 43%, Brier 0.066. Behaviour model macro-F1 0.962. Severity: synthetic macro-F1 0.40; real UK STATS19 2024 (used when
+`models/severity_real.joblib` exists) macro-F1 0.315, fatal recall 0.52. Its fatal % is a relative score, not a real share.
 
 ## Honest limitations - keep these true in any change
 - Road-risk model is trained on synthetic data (STATS19 has crashes only, no traffic exposure; Indian iRAD data is not public).
@@ -38,8 +39,11 @@ precision 43%, Brier 0.066. Behaviour model macro-F1 0.962. Severity (synthetic)
 - Fix costs/effects are illustrative assumptions (also used by the counterfactual search).
 - 24 h forecast: real Open-Meteo weather, but risk comes from the synthetic-trained model (relative risk, not crash counts); offline it uses the selected weather and says so.
 
+## Driving HUD + trip scorecard (static/app.js)
+- HUD: speed vs advised sign, countdown to next danger point, driver state. Scorecard: `100 - 60*overFrac - 60*impairedFrac - 5*critical`, a plain rule (UI says "not an ML model").
+
 ## Ideas not built yet
-- Trip safety scorecard at the end of a drive; one-click printable audit report; patrol deployment optimiser
+- One-click printable audit report; patrol deployment optimiser
 - "Risk for all roads in the visible area" button (Overpass API)
 - Phone app using real camera (PERCLOS) + motion sensors
 - Validate against MoRTH state-level tables
