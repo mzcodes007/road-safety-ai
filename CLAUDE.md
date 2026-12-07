@@ -9,7 +9,7 @@ Leaflet/Chart.js frontend. Explain things to the user in simple Hinglish with ev
 - `python train_models.py` (~35 s) - generates synthetic data, trains + compares models, writes `models/` and `static/reports/`
 - `python real_data.py` (optional) - downloads UK STATS19 2024 crashes, trains the real severity model
 - `python app.py` - http://127.0.0.1:5000
-- `python tests/test_smoke.py` - 10 end-to-end tests; run after every change
+- `python tests/test_smoke.py` - 14 end-to-end tests; run after every change
 
 ## Files
 - `config.py` - all settings: features, physics constants, fix catalogue (INR costs), severity weights, pinned places
@@ -17,10 +17,15 @@ Leaflet/Chart.js frontend. Explain things to the user in simple Hinglish with ev
 - `data_gen.py` - SYNTHETIC data with non-linear interactions (rain x curve, night x poor light...)
 - `features.py` - shared feature engineering (22 features) + `CalibratedModel` wrapper (needed for unpickling)
 - `train_models.py` - temporal split (train 2021-22 / validate 2023 / test 2024), 5 road-risk models, isotonic calibration, recall-targeted threshold, severity + behaviour + IsolationForest, charts
-- `core.py` - risk engine: scoring, exact Shapley (12 groups, 4096 coalitions), physics alerts, alert fusion, routing, fix ranking, knapsack budget optimiser, DBSCAN hotspots, analytics, real-road scoring
-- `osm.py` - "Any place" mode: Nominatim search + OSRM routes, densified to ~20 m points, cut into 500 m stretches
+- `core.py` - risk engine: scoring, exact Shapley (12 groups, 4096 coalitions), physics alerts, alert fusion, routing, danger zones (HIGH stretches, merged), fix ranking, counterfactual cheapest-safe-plan search, knapsack budget optimiser, DBSCAN hotspots, analytics, real-road scoring
+- `osm.py` - "Any place" mode: Nominatim search (retries without the city suffix; pinned places resolve offline) + OSRM routes, densified to ~20 m points, cut into 500 m stretches
 - `real_data.py` - UK STATS19 -> our feature schema; real severity model, patterns, real hotspots
-- `app.py` - Flask API (24 endpoints); `static/index.html`, `static/app.js`, `static/style.css`; vendored libs in `static/vendor/`
+- `app.py` - Flask API (26 endpoints, incl. `/api/forecast` 24 h Open-Meteo forecast -> per-hour bands, and `/api/counterfactual/<id>`); `static/index.html`, `static/app.js`, `static/style.css`; vendored libs in `static/vendor/`
+- `DEMO_SCRIPT.md` - final-evaluation script (Ishika / Mukund / Khushi) + viva Q&A for the new features
+
+## Driver alert rule (keep this - it answers "are the alerts hardcoded?")
+- Voice speaks only at danger points = route stretches in the HIGH band for the current conditions (back-to-back ones merge into one zone), plus one driver-state warning when behaviour turns drowsy/aggressive (max once a minute).
+- MEDIUM stretches are screen-only caution. Midday clear on Pari Chowk -> Bennett has 0 danger points; 23:00 heavy rain has 2 (tested).
 
 ## Current results (synthetic data, may shift slightly per scikit-learn version)
 Winner road model: Hist Gradient Boosting. 2024 test ROC-AUC 0.912, PR-AUC 0.689 (LR baseline 0.675), recall 84%,
@@ -30,9 +35,11 @@ precision 43%, Brier 0.066. Behaviour model macro-F1 0.962. Severity (synthetic)
 - Road-risk model is trained on synthetic data (STATS19 has crashes only, no traffic exposure; Indian iRAD data is not public).
 - Any place mode measures curvature, junctions and road class; lighting, potholes, median and crash history are estimated.
 - Driver-behaviour sensors (PERCLOS, IMU) are simulated; no real camera yet.
-- Fix costs/effects are illustrative assumptions.
+- Fix costs/effects are illustrative assumptions (also used by the counterfactual search).
+- 24 h forecast: real Open-Meteo weather, but risk comes from the synthetic-trained model (relative risk, not crash counts); offline it uses the selected weather and says so.
 
 ## Ideas not built yet
+- Trip safety scorecard at the end of a drive; one-click printable audit report; patrol deployment optimiser
 - "Risk for all roads in the visible area" button (Overpass API)
 - Phone app using real camera (PERCLOS) + motion sensors
 - Validate against MoRTH state-level tables
