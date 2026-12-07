@@ -1,0 +1,7 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+data/app.db
+data/stats19_*.csv
+.pytest_cache/

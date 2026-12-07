@@ -1,0 +1,106 @@
+"""Smoke tests for the whole stack.   python tests/test_smoke.py   (or: python -m pytest tests)"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import core
+from app import app
+
+C = app.test_client()
+Q = "hour=23&weather=heavy_rain&weekend=1&month=7"
+
+
+def test_risk_is_higher_at_night_in_rain():
+    _, p_day, _, _ = core.score_all(13, "clear", 0, 11)
+    _, p_night, _, _ = core.score_all(23, "heavy_rain", 1, 7)
+    assert p_night.mean() > 2 * p_day.mean()
+
+
+def test_shapley_values_add_up():
+    X, _, _, _ = core.score_all(23, "rain", 1, 7)
+    s = core.shapley(X.iloc[[0]])
+    assert abs(s["base"] + sum(v["value"] for v in s["values"]) - s["prediction"]) < 1e-3   # efficiency property (values rounded to 4 dp)
+
+
+def test_physics():
+    assert core.stopping_distance(80, "heavy_rain") > core.stopping_distance(80, "clear")
+    assert core.stopping_distance(60, "clear", impaired=True) > core.stopping_distance(60, "clear")
+    seg = core.SEGS.iloc[0]
+    assert core.advisory_speed(seg, "fog", 23) <= core.advisory_speed(seg, "clear", 12) <= seg.speed_limit
+
+
+def test_fix_reduces_harm():
+    i = 0
+    f = core.rank_fixes(i)
+    assert f and core.expected_harm(i, (f[0]["key"],)) < core.expected_harm(i)
+
+
+def test_budget_respects_limit():
+    r = core.optimise_budget(20e5, {})
+    assert r["spent"] <= 20e5 and r["plan"]
+
+
+def test_safest_route_not_riskier():
+    _, p, _, _ = core.score_all(23, "heavy_rain", 1, 7)
+    f, s = core.route(6, 23, "fastest", p), core.route(6, 23, "safest", p)
+    assert s["avg_risk"] <= f["avg_risk"] and s["minutes"] >= f["minutes"]
+
+
+def test_behavior_classes():
+    d = core.behavior(dict(speed_std=3.4, over_limit_pct=6, lane_dev_std=.45, harsh_brakes=1, harsh_accel=0,
+                           steer_corr_per_min=14, steer_entropy=.62, perclos=.25, yawns_per_min=1.3))
+    assert d["state"] == "drowsy"
+
+
+def _fake_osrm_route(waypoints, kmh, name):
+    """Small stand-in for an OSRM response (no internet needed in tests)."""
+    import numpy as np
+    coords = []
+    for a, b in zip(waypoints, waypoints[1:]):
+        coords += [[a[1] + (b[1] - a[1]) * t, a[0] + (b[0] - a[0]) * t] for t in np.linspace(0, 1, 20)[:-1]]
+    coords.append([waypoints[-1][1], waypoints[-1][0]])
+    seg = [core.haversine_m((p[1], p[0]), (q[1], q[0])) for p, q in zip(coords, coords[1:])]
+    return {"geometry": {"coordinates": coords}, "distance": sum(seg), "duration": sum(seg) / (kmh / 3.6),
+            "legs": [{"steps": [{"distance": sum(seg), "name": name, "intersections": [{"location": c} for c in coords[::8]]}],
+                      "annotation": {"speed": [kmh / 3.6] * len(seg)}}]}
+
+
+def test_real_road_scoring():
+    A, B = (28.465258, 77.510928), (28.4497, 77.5843)
+    r1 = _fake_osrm_route([A, (28.46, 77.55), B], 60, "Expressway")
+    r2 = _fake_osrm_route([A, (28.47, 77.54), (28.455, 77.57), B], 30, "Sector Road")
+    res = core.score_osm_routes([r1, r2], 23, "heavy_rain", 1, 7)
+    assert res["alternatives"] == 2 and res["fastest"]["segments"]
+    assert all(0 <= s["risk"] <= 1 for s in res["safest"]["segments"])
+    assert res["safest"]["avg_index"] <= res["fastest"]["avg_index"]
+
+
+def test_real_data_pipeline_on_fake_stats19():
+    """Runs real_data.py end-to-end on a FAKE file with official STATS19 column names (outputs go to a temp folder)."""
+    import tempfile, json as _j
+    import real_data
+    from fake_stats19 import make
+    with tempfile.TemporaryDirectory() as d:
+        for old in (False, True):                       # 2024 'collision_*' names and older 'accident_*' names
+            f = make(os.path.join(d, f"fake{old}.csv"), 4000, 1, old_names=old)
+            real_data.main(["--file", f, "--data-dir", d, "--model-dir", d, "--report-dir", d])
+            m = _j.load(open(os.path.join(d, "real_metrics.json")))
+            assert m["rows"] == 4000 and 0 <= m["severity"]["macro_f1"] <= 1 and len(m["patterns"]["by_hour"]["fatal"]) == 24
+
+
+def test_api_endpoints():
+    for u in ["/api/health", "/api/config", f"/api/segments?{Q}", f"/api/segment/3?{Q}", f"/api/route?from=6&to=23&{Q}",
+              f"/api/dashboard?{Q}", "/api/budget?amount_lakh=30", "/api/hotspots", "/api/analytics", "/api/model",
+              "/api/stats", f"/api/export.csv?{Q}", "/api/real"]:
+        assert C.get(u).status_code == 200, u
+    r = C.post("/api/alert", json=dict(segment_id=3, hour=23, weather="heavy_rain", weekend=1, month=7, distance_m=150,
+                                       speed_kmh=70, behavior={"normal": .1, "drowsy": .85, "aggressive": .05}, lang="hi"))
+    assert r.status_code == 200 and "level" in r.get_json()
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
+    for t in tests:
+        t(); print(f"PASS  {t.__name__}")
+    print(f"\nAll {len(tests)} tests passed.")

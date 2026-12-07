@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Road Safety AI v2 - Black Spot Prediction & Driver Alerts</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚦</text></svg>">
+<link rel="stylesheet" href="/static/vendor/leaflet.css"><link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/leaflet.js"></script><script src="/static/vendor/leaflet-heat.js"></script>
+<script src="/static/vendor/chart.umd.min.js"></script>
+</head><body>
+<header>
+ <div class="brand"><div class="logo">🚦</div><div><b>Road Safety AI v2</b><small>Black-spot prediction · Driver alerts · Authority planning</small></div></div>
+ <label class="ctl">Hour <input id="hour" type="range" min="0" max="23"> <b id="hourv" style="width:40px;color:var(--text)"></b></label>
+ <label class="ctl">Weather <select id="wx"></select></label>
+ <label class="ctl">Month <select id="month"></select></label>
+ <label class="ctl"><input type="checkbox" id="weekend"> Weekend</label>
+ <span class="seg" id="lang"><button data-l="en" class="on">EN</button><button data-l="hi">हिं</button></span>
+ <button class="ghost sm" id="live" title="Use the current time and live weather">📡 Live: <span id="liveTxt">loading…</span></button>
+</header>
+<main>
+<div class="mapwrap"><div id="map"></div>
+ <div class="legend"><b>Predicted risk</b><br><i style="background:var(--low)"></i>Low <i style="background:var(--med)"></i>Medium <i style="background:var(--high)"></i>High<br>
+  <i style="background:#60a5fa"></i>Safest route <i style="background:#94a3b8"></i>Fastest route</div></div>
+<aside id="aside">
+ <div class="tabs"><button data-t="driver" class="on">🚗 Driver</button><button data-t="auth">🏛️ Authority</button><button data-t="ana">📊 Analytics</button><button data-t="lab">🧠 Model Lab</button></div>
+
+ <!-- DRIVER ------------------------------------------------------------>
+ <section class="pane" id="driver">
+  <div id="banner"><span class="ic">🛣️</span><span id="bannerText">Plan a route, then press Start.</span></div>
+  <div class="card" id="wxCard"><h3>🌦️ Live weather - <span id="cityName">Greater Noida</span> <span class="r mute small" id="wxSrc">Open-Meteo · radar: RainViewer</span></h3>
+   <div class="row"><b id="wxBig" style="font-size:22px">--°C</b><span class="grow mute" id="wxDesc">Fetching live conditions…</span>
+    <button class="sm" id="useLive">Use live conditions</button></div>
+   <div class="small mute" id="wxMeta"></div></div>
+  <div class="card"><h3>🧭 Route planner <span class="r mute small">fastest vs safest</span></h3>
+   <div class="row"><span class="seg" id="rmode"><button data-m="demo" class="on">🧪 Demo network</button><button data-m="osm">🌍 Any place (real roads)</button></span></div>
+   <div id="demoPick"><div class="row"><select id="from" class="grow"></select>→<select id="to" class="grow"></select><button id="plan" class="sm">Plan</button></div>
+    <div class="small mute">Offline AI road network over Greater Noida (risk-weighted Dijkstra on 48 segments).</div></div>
+   <div id="osmPick" class="hide">
+    <div class="pick"><span class="dot a">A</span><input id="qFrom" class="grow" value="Pari Chowk, Greater Noida" autocomplete="off"><div class="sugg hide" id="sFrom"></div></div>
+    <div class="pick"><span class="dot b">B</span><input id="qTo" class="grow" value="Bennett University, Greater Noida" autocomplete="off"><div class="sugg hide" id="sTo"></div></div>
+    <div class="row"><button id="planOsm" class="sm">Plan on real roads</button><span class="small mute grow">Search any place, or click the map: 1st click = A, 2nd = B</span></div></div>
+   <div class="route" id="routes"></div><div class="small mute" id="routeNote"></div></div>
+  <div class="card"><h3>🎮 Drive simulation</h3>
+   <div class="row"><button id="go">▶ Start</button><button class="ghost" id="rst">↺ Reset</button>
+    <label class="ctl">Demo speed <select id="demo"><option>1</option><option>5</option><option selected>10</option><option>20</option></select>×</label></div>
+   <div class="row"><span class="mute">Speed</span><input id="spd" class="grow" type="range" min="20" max="120" value="60"><b id="spdv">60</b> km/h</div>
+   <div class="row"><span class="mute">Driver state</span><span class="seg" id="state"><button data-s="normal" class="on">😊 Normal</button><button data-s="drowsy">😴 Drowsy</button><button data-s="aggressive">😠 Aggressive</button></span></div>
+   <div class="grid3 small" style="margin-top:8px">
+    <div class="kpi"><b id="stopM">-</b><span>stopping distance (m)</span></div>
+    <div class="kpi"><b id="lookM">-</b><span>alert look-ahead (m)</span></div>
+    <div class="kpi"><b id="advS">-</b><span>advised speed now</span></div></div>
+   <div class="small mute" id="nextInfo" style="margin-top:6px"></div></div>
+  <div class="card"><h3>🧠 Driver-behaviour AI <span class="r chip" id="anom">anomaly: no</span></h3>
+   <div id="probs"></div><div class="small mute" id="telem"></div></div>
+  <div class="card"><h3>⚑ Report a hazard <span class="r mute small">crowd-sourced, decays in 3 days</span></h3>
+   <div class="row"><select id="kind" class="grow"><option>Near-miss</option><option>Pothole</option><option>Faded lane marking</option><option>Broken streetlight</option><option>Stray cattle</option></select><button class="ghost" id="flag">Flag here</button></div></div>
+  <div class="card"><h3>📜 Alert log</h3><div id="log" class="mute">No alerts yet.</div></div>
+ </section>
+
+ <!-- AUTHORITY --------------------------------------------------------->
+ <section class="pane hide" id="auth">
+  <div class="kpis"><div class="kpi"><b id="k1">0</b><span>alerts this month</span></div><div class="kpi"><b id="k2">0</b><span>high-risk stretches now</span></div>
+   <div class="kpi"><b id="k3">0</b><span>driver reports</span></div><div class="kpi"><b id="k4">0</b><span>fixes applied</span></div></div>
+  <div class="card"><h3>💰 Budget optimiser <span class="r mute small">0/1 knapsack over cost-ranked fixes</span></h3>
+   <div class="row">Budget ₹ <input type="number" id="budget" value="50" min="1" style="width:80px"> lakh <button id="opt" class="sm">Optimise</button>
+    <button id="applyPlan" class="sm ghost hide">Apply this plan</button></div><div id="planOut"></div></div>
+  <div class="card"><h3>📍 Top black spots right now <span class="r"><button class="sm ghost" id="csv">⬇ CSV</button> <button class="sm danger" id="rfix">Reset fixes</button></span></h3>
+   <div class="small mute">Ranked by expected harm = P(accident) × severity-weighted outcome, for the scenario in the top bar.</div><div id="spots"></div></div>
+  <div class="card"><h3>🔥 Historical hotspot clusters <span class="r mute small">DBSCAN on serious + fatal crashes</span></h3><div id="hot"></div></div>
+ </section>
+
+ <!-- ANALYTICS --------------------------------------------------------->
+ <section class="pane hide" id="ana">
+  <div class="row" style="margin-bottom:8px"><span class="seg" id="anaMode"><button data-a="syn" class="on">🧪 Greater Noida (synthetic)</button><button data-a="real">🇬🇧 Real UK data (STATS19)</button></span></div>
+  <div id="anaSyn">
+  <div class="note" style="margin-bottom:10px">Synthetic 2021-2024 accident history for the Greater Noida demo network. The Real UK data view uses official government crash records.</div>
+  <div class="kpis k3"><div class="kpi"><b id="a1">-</b><span>accidents</span></div><div class="kpi"><b id="a2">-</b><span>serious</span></div><div class="kpi"><b id="a3">-</b><span>fatal</span></div></div>
+  <div class="grid2"><div class="card"><h3>By hour of day</h3><canvas id="cHour"></canvas></div><div class="card"><h3>By day of week</h3><canvas id="cDow"></canvas></div>
+   <div class="card"><h3>Seasonality (month)</h3><canvas id="cMonth"></canvas></div><div class="card"><h3>Year trend</h3><canvas id="cYear"></canvas></div>
+   <div class="card"><h3>By weather</h3><canvas id="cWx"></canvas></div><div class="card"><h3>Accidents per km by road type</h3><canvas id="cType"></canvas></div></div>
+  </div>
+  <div id="anaReal" class="hide"></div>
+ </section>
+
+ <!-- MODEL LAB --------------------------------------------------------->
+ <section class="pane hide" id="lab"></section>
+</aside></main>
+
+<div class="drawer hide" id="drawer"><div id="drawerBody"></div></div>
+<script src="/static/app.js"></script>
+</body></html>

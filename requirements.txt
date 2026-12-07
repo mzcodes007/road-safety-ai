@@ -1,0 +1,9 @@
+flask>=3.0
+numpy
+pandas
+scikit-learn>=1.4
+joblib
+matplotlib
+# optional: adds XGBoost / LightGBM to the model comparison automatically
+# xgboost
+# lightgbm
