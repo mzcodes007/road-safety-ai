@@ -296,12 +296,27 @@ async function openDetail(id) {
     <div class="small mute" style="margin-bottom:6px">Typical road at typical time = ${(d.shapley.base * 100).toFixed(1)} → this stretch now = <b>${(d.shapley.prediction * 100).toFixed(1)}</b> (model score). Red pushes risk up, green pulls it down.</div>${sh}</div>
    <div class="card"><h3>Risk through the day <span class="r mute small">${cfg.weathers[S.weather]}${d.profile_unfixed ? ' · before vs after fixes' : ''}</span></h3><canvas id="cProf" height="150"></canvas></div>
    <div class="card"><h3>If a crash happens here - predicted severity</h3>${SEVO.map(k => [k, d.severity[k]]).map(([k, v]) => `<div class="prob"><span>${k}</span><div class="bar"><i style="width:${v * 100}%;background:${k === 'fatal' ? '#ef4444' : k === 'serious' ? '#f59e0b' : '#22c55e'}"></i></div><b>${Math.round(v * 100)}%</b></div>`).join('')}</div>
+   <div class="card" id="cfCard"><h3>🎯 What is the cheapest way to make this stretch safe? <span class="r mute small">counterfactual search</span></h3>
+    <div class="small mute">Tries every combination of the fixes that apply here for ${S.hour}:00 · ${cfg.weathers[S.weather]} and picks the cheapest one that brings risk down to LOW.</div>
+    <div class="row"><button class="sm" id="cfGo">Find cheapest safe plan</button></div><div id="cfOut"></div></div>
    <div class="card"><h3>Recommended fixes (cost-effectiveness order)</h3>${d.fixes.length ? d.fixes.map(f => `<div class="fix"><button class="sm" data-s="${id}" data-f="${f.key}">Apply</button><span><b>${f.label}</b> · ${inr(f.cost)} · harm −${f.harm_cut_pct}%</span></div>`).join('') : '<span class="mute">No further cost-effective fix.</span>'}
     ${d.applied.length ? `<div class="small" style="color:#86efac;margin-top:6px">✔ Applied: ${d.applied.join(', ')}</div>` : ''}</div>
    <div class="card"><h3>Road attributes (model inputs)</h3><table>${attrs}</table></div>`;
   $('drawer').classList.remove('hide');
   $('closeD').onclick = () => $('drawer').classList.add('hide');
   $('drawerBody').querySelectorAll('button[data-f]').forEach(b => b.onclick = async () => {await post('/api/interventions', {segment_id: id, fix_key: b.dataset.f}); await refresh(); openDetail(id)});
+  $('cfGo').onclick = async () => {
+    $('cfOut').innerHTML = '<span class="mute">Searching all fix combinations…</span>';
+    const c = await API(`/api/counterfactual/${id}?` + q());
+    const pill = (b, i) => `<span class="pill ${b}">${b.toUpperCase()} · ${i}</span>`;
+    if (c.before_band === 'low') {$('cfOut').innerHTML = `<div class="small" style="color:#86efac">✔ Already LOW risk (index ${c.before_index}) for ${c.conditions} - no fix needed.</div>`; return}
+    const head = c.target === 'low' ? 'Cheapest plan that makes it LOW risk' : c.target === 'medium' ? 'LOW is not reachable with these fixes - cheapest plan to get it out of HIGH' : `LOW is not reachable under these conditions (time / weather drive the risk) - the most any combination achieves`;
+    $('cfOut').innerHTML = `<div class="row">${pill(c.before_band, c.before_index)} <b>→</b> ${pill(c.after_band, c.after_index)} <span class="chip g">${inr(c.cost)}</span></div>
+      <div class="small"><b>${head}:</b> ${c.fixes.map(f => `<span class="chip">${f.label} · ${inr(f.cost)}</span>`).join('')}</div>
+      <div class="small mute">Searched all ${c.searched} combinations of ${c.candidates} applicable fixes for ${c.conditions}. Any cheaper combination stays above the target band. Costs are illustrative.</div>
+      ${c.fixes.length ? '<div class="row"><button class="sm" id="cfApply">Apply this plan</button></div>' : ''}`;
+    if ($('cfApply')) $('cfApply').onclick = async () => {for (const f of c.fixes) await post('/api/interventions', {segment_id: id, fix_key: f.key}); await refresh(); openDetail(id)};
+  };
   const ds = [{label: 'risk now', data: d.profile.map(v => v * 100), borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.15)', fill: true, tension: .3, pointRadius: 0}];
   if (d.profile_unfixed) ds.unshift({label: 'before fixes', data: d.profile_unfixed.map(v => v * 100), borderColor: '#94a3b8', borderDash: [5, 5], tension: .3, pointRadius: 0});
   new Chart($('cProf'), {type: 'line', data: {labels: [...Array(24).keys()].map(h => h + 'h'), datasets: ds},

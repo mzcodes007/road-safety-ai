@@ -277,6 +277,32 @@ def rank_fixes(i, applied=()):
     return sorted(out, key=lambda d: -d["per_lakh"])
 
 
+def counterfactual(i, hour, weather, weekend, month, applied=(), report_w=0.0):
+    """Counterfactual explanation: the CHEAPEST set of fixes that moves this stretch to the LOW band under the
+    given conditions. Exhaustive search over every subset of applicable fixes (<= 2^9 = 512), one batched prediction.
+    Falls back to the cheapest way to leave HIGH, then to the lowest risk any combination reaches."""
+    from itertools import combinations
+    applied = list(applied)
+    keys = [k for k in FIXES if k not in applied and applicable(i, k)]
+    subsets = [c for r in range(len(keys) + 1) for c in combinations(keys, r)]
+    rows = apply_fixes(SEGS.iloc[[i] * len(subsets)], [applied + list(c) for c in subsets])
+    X = add_time_features(rows, hour, weather, weekend, month)
+    p = np.clip(np.minimum(ROAD.predict_proba(X)[:, 1], .99) + min(.06, .015 * report_w), 0, 1)
+    cost = np.array([sum(FIXES[k]["cost"] for k in c) for c in subsets])
+
+    def cheapest(thr):
+        ok = np.where(p < thr)[0]
+        return int(min(ok, key=lambda j: (cost[j], p[j]))) if len(ok) else None
+    target, j = "low", cheapest(ALERT_THR)
+    if j is None and band(p[0]) == "high": target, j = "medium", cheapest(HIGH_THR)
+    if j is None: target, j = "lowest reachable", int(np.argmin(p))
+    pr = lambda v: round(float(v), 4)
+    return dict(before=pr(p[0]), before_band=band(p[0]), before_index=round(float(risk_index(p[0])), 1),
+                target=target, fixes=[dict(key=k, label=FIXES[k]["label"], cost=FIXES[k]["cost"]) for k in subsets[j]],
+                cost=int(cost[j]), after=pr(p[j]), after_band=band(p[j]), after_index=round(float(risk_index(p[j])), 1),
+                searched=len(subsets), candidates=len(keys))
+
+
 def warm_cache(fixes_map):
     """Pre-compute every segment's harm with and without each single fix (one big batch)."""
     keys = []

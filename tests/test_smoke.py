@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import numpy as np
 import core
 from app import app
 
@@ -91,6 +92,26 @@ def test_forecast_24h_offline_fallback():
     night = [h for h in f["hours"] if h["hour"] in (22, 23, 0, 1)]; noon = [h for h in f["hours"] if h["hour"] in (11, 12, 13, 14)]
     assert sum(h["avg_index"] for h in night) / len(night) > sum(h["avg_index"] for h in noon) / len(noon)
     assert f["peak"]["high"] >= f["safest"]["high"]
+
+
+def test_counterfactual_is_cheapest_and_consistent():
+    """Cheapest fix set that makes a HIGH stretch LOW: applying it gives the reported risk, and dropping any one
+    fix (= every cheaper sub-plan of it) no longer reaches the target band."""
+    h, w, we, m = 23, "heavy_rain", 1, 7
+    _, p, _, _ = core.score_all(h, w, we, m)
+    i = int(np.argmax(p))
+    c = core.counterfactual(i, h, w, we, m)
+    assert c["before_band"] == "high" and c["after"] < c["before"] and c["searched"] == 2 ** c["candidates"]
+    keys = [f["key"] for f in c["fixes"]]
+    _, p2, _, _ = core.score_all(h, w, we, m, {int(core.SEGS.id[i]): keys})
+    assert abs(float(p2[i]) - c["after"]) < 1e-3
+    thr = {"low": core.ALERT_THR, "medium": core.HIGH_THR}.get(c["target"])
+    if thr:
+        assert c["after"] < thr
+        for k in keys:
+            _, p3, _, _ = core.score_all(h, w, we, m, {int(core.SEGS.id[i]): [x for x in keys if x != k]})
+            assert p3[i] >= thr
+    assert C.get(f"/api/counterfactual/{int(core.SEGS.id[i])}?{Q}").status_code == 200
 
 
 def test_behavior_classes():

@@ -104,6 +104,13 @@ def segment_detail(sid):
         history_fatal=int(((core.ACC.segment_id == sid) & (core.ACC.severity == "fatal")).sum()))
 
 
+@app.get("/api/counterfactual/<int:sid>")
+def counterfactual(sid):
+    h, w, we, m = cond()
+    cf = core.counterfactual(core.SEG_BY_ID[sid], h, w, we, m, fixes_map().get(sid, []), report_weights().get(sid, 0))
+    return jsonify({**cf, "conditions": f"{h:02d}:00 {WEATHER_LABEL[w]}{' weekend' if we else ''}"})
+
+
 @app.get("/api/route")
 def route():
     _, fm, rw, X, p, sev, harm = scored()
