@@ -846,13 +846,17 @@ $('pClear').onclick = () => {patrolLayer?.clearLayers(); $('pClear').classList.a
 
 // ------------------------------------------------------------------ AI scan: every real road in the visible map area
 async function runScan(again) {
-  const box = again && S.scan ? S.scan.box : (b => ({s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast()}))(map.getBounds());
+  let box = again && S.scan ? S.scan.box : (b => ({s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast()}))(map.getBounds());
+  if (hav([box.s, box.w], [box.n, box.e]) > 8000) {           // zoomed out too far: scan the central ~5 x 5 km
+    const c = map.getCenter(), dl = 2500 / 110540, dg = 2500 / (111320 * Math.cos(c.lat * Math.PI / 180));
+    box = {s: c.lat - dl, n: c.lat + dl, w: c.lng - dg, e: c.lng + dg}}
   const el = $('scanBadge'); el.classList.remove('hide');
   if (!again) el.innerHTML = '🛰️ Fetching every real road in view from OpenStreetMap and scoring it with the AI…<div class="bar"><i class="busy"></i></div>';
   let d;
   try {const r = await fetch(`/api/scan?s=${box.s}&w=${box.w}&n=${box.n}&e=${box.e}&` + q()); d = await r.json(); if (!r.ok) throw new Error(d.error)}
   catch (err) {if (!again) el.innerHTML = `⚠️ ${err.message || 'Scan failed'} <button class="sm ghost" id="scanX">✕</button>`; $('scanX') && ($('scanX').onclick = clearScan); return}
   S.scan = {box}; scanLayer.clearLayers(); map.addLayer(scanLayer);
+  L.rectangle([[box.s, box.w], [box.n, box.e]], {color: '#a78bfa', weight: 1.5, dashArray: '6 6', fill: false, interactive: false}).addTo(scanLayer);
   [...d.pieces].reverse().forEach(c => {const w = c.road_type === 'highway' ? 6 : c.road_type === 'arterial' ? 5 : 3;
     L.polyline(c.coords, {color: COL[c.band], weight: w, opacity: c.band === 'low' ? .65 : .95})
       .bindTooltip(`<b>${c.name}</b> · OSM ${c.highway}<br>Risk index <b>${c.index}</b>/100 (${c.band}) · P=${pct(c.risk)}<br>${c.reasons.join(' · ') || 'no strong risk factor'}<br><small>measured: ${c.measured.join(', ')}; rest estimated</small>`, {sticky: true})

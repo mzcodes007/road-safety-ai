@@ -179,10 +179,10 @@ def save_snapshot(boxes):
     import datetime, time
     seen, ways = set(), []
     for b in boxes:
-        for attempt in range(6):
-            try: got = _overpass_live(*b, timeouts=(40, 20, 20)); break
+        for attempt in range(4):
+            try: got = _overpass_live(*b, timeouts=(60, 25, 25)); break
             except OSError:
-                if attempt == 5: raise
+                if attempt == 3: raise
                 time.sleep(8)
         for wy in got:
             k = (tuple(wy["nodes"][:2]), len(wy["nodes"]), wy["geometry"][0]["lat"])
@@ -192,7 +192,8 @@ def save_snapshot(boxes):
     return len(ways)
 
 
-DEMO_BOXES = [(28.440, 77.495, 28.480, 77.535), (28.440, 77.535, 28.480, 77.570), (28.435, 77.570, 28.470, 77.600)]   # Pari Chowk -> Bennett
+DEMO_BOXES = [(round(28.44 + .02 * i, 3), round(77.495 + .0175 * j, 4), round(28.46 + .02 * i, 3), round(77.5125 + .0175 * j, 4))
+              for i in range(2) for j in range(6)]          # 12 tiles of ~2 km: Pari Chowk -> Bennett University
 
 
 def scan_pieces(ways, class_means, piece_m=400):

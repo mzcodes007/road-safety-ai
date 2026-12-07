@@ -12,7 +12,7 @@ venv\Scripts\activate                 # Windows   |   source venv/bin/activate (
 pip install -r requirements.txt
 python train_models.py                # ~35 s: generates data, trains + compares all models, saves charts
 python app.py                         # open http://127.0.0.1:5000
-python tests/test_smoke.py            # 15 end-to-end tests (run after every change)
+python tests/test_smoke.py            # 19 end-to-end tests (run after every change)
 ```
 - If you skip `train_models.py`, `app.py` trains automatically on first start. It also retrains when your scikit-learn version differs from the one the models were saved with.
 - **Any place (real roads):** in the Route planner, switch to 🌍 Any place. Search any two places (OpenStreetMap search) or click the map twice. The app fetches up to 3 real road routes (OSRM), cuts them into ~500 m stretches, and the AI scores each stretch. You then get fastest vs safest on real roads, colour-coded by risk, and can drive it with live alerts. This needs internet; the Demo network works offline.
@@ -20,6 +20,29 @@ python tests/test_smoke.py            # 15 end-to-end tests (run after every cha
 - **Live weather:** this needs no API key. On start the app fetches Greater Noida's current weather from Open-Meteo and sets the time and weather automatically. Click **📡 Live** in the top bar to switch live mode on or off. Changing the hour or weather by hand switches live mode off. The map layers also include a **🌧️ Live rain radar** (RainViewer).
 - **Optional real Google Maps:** enable the *Map Tiles API* in Google Cloud and run `$env:GOOGLE_MAPS_KEY="your_key"` (PowerShell) before `python app.py`. "Google Maps" and "Google Satellite" then appear in the layer box.
 - Leaflet and Chart.js are bundled in `static/vendor/`. Without internet the app still works: roads, risk colours and charts all draw, and you choose the weather by hand.
+
+## New in the final round ("go all out")
+- **🚀 Intro screen**: MoRTH 2022 numbers (4,61,312 crashes, 1,68,491 deaths, ~19 deaths an hour), what the app does and the
+  tech stack. Shown once per browser session; open `/?intro=1` to force it.
+- **🎙️ Ask Road AI** (header): type or speak commands in English or Roman Hinglish, e.g. *"raat 11 baje weekend pe tez
+  baarish mein Pari Chowk se Bennett ka safe rasta"*, *"sabse khatarnak sadak"*, *"police kahan khadi karein"*, *"drive
+  shuru karo"*, *"agle 24 ghante"*. A **rule-based keyword parser** (`nlu.py`, no LLM, works offline) sets the hour,
+  weather and route and runs the action; the reply is shown and spoken. The mic uses the browser's speech recognition
+  (needs internet); typing always works.
+- **🎥 AI dashcam** (while driving): a pseudo-3D view of the next 600 m drawn from the real route geometry, with side
+  lines in the model's risk colour, red road and gantry signs at danger points, and night / rain / fog effects. The map
+  also follows the car (chase cam). It is a visualisation of the model output, not a camera feed.
+- **🧪 AI Playground** (Model Lab): build a road with sliders (curve, junctions, potholes, traffic, pedestrians, crash
+  history, lighting, median, school zone, road class). The same calibrated model scores it live for the top-bar
+  conditions, with exact Shapley bars, a 24 h curve, the advised speed and whether the voice would speak there.
+  `POST /api/whatif`; a test checks that a road built from a real segment's attributes gets that segment's exact risk.
+- **🚓 Patrol & ambulance deployment** (Authority): where to park k units so the most expected harm is reachable within
+  1-3 minutes. Maximum-coverage problem; the network is small, so every placement is searched exactly (e.g. 4,060 for 3
+  units) and compared with greedy (1−1/e guarantee) and random parking. Units and their coverage are drawn on the map.
+- **🛰️ AI-scan roads in view** (map button): every real OpenStreetMap road in the visible area (Overpass API) is cut
+  into ~400 m pieces and scored. Measured: curvature, junctions (shared OSM nodes), road class, and lighting where OSM
+  has the `lit` tag; the rest is estimated. If Overpass is down or offline, a saved OSM snapshot of the Pari Chowk →
+  Bennett area is used and labelled as such.
 
 ## New in the final milestone
 - **Danger points (voice only where the model says HIGH).** Every planned route lists its danger points: the
@@ -98,9 +121,10 @@ python real_data.py          # downloads the official 2024 UK crash file (~19 MB
 | `core.py` | risk engine: scoring, Shapley, physics, alert fusion, routing, danger zones, fixes, counterfactual, knapsack, DBSCAN, analytics |
 | `osm.py` | 'Any place' mode: OpenStreetMap search (Nominatim) + real road routes (OSRM), cut into scored stretches |
 | `real_data.py` | REAL UK STATS19 crash data: download, map to our features, real severity model, real patterns, real hotspots |
-| `app.py` | Flask REST API (26 endpoints) incl. 24 h forecast and counterfactual |
+| `app.py` | Flask REST API (30 endpoints) incl. forecast, counterfactual, what-if, patrol, road scan, ask |
+| `nlu.py` | "Ask Road AI": rule-based English + Roman Hinglish command parser (no LLM) |
 | `static/` | single-page UI (Driver, Authority, Analytics, Model Lab) |
-| `tests/test_smoke.py` | 15 end-to-end tests |
+| `tests/test_smoke.py` | 19 end-to-end tests |
 | `DEMO_SCRIPT.md` | final-evaluation script (3 speakers) + viva Q&A |
 
 ## Demo script (5 minutes; the full 3-speaker version is in `DEMO_SCRIPT.md`)
@@ -116,4 +140,6 @@ python real_data.py          # downloads the official 2024 UK crash file (~19 MB
 - Fix costs and their effects are illustrative assumptions, and the budget optimiser assumes fixes on different stretches don't interact. The cheapest-safe-plan search uses the same assumed costs.
 - The 24 h forecast uses a real weather forecast, but the risk it shows comes from the synthetic-trained model, so it is relative risk (which hour is worse), not a crash count.
 - Driver behaviour is simulated from sensor-like features. A real deployment needs a phone IMU and camera (PERCLOS) pipeline.
+- Ask Road AI is a keyword parser, not a language model: it understands the phrasings it was written for.
+- The AI scan and Any place mode estimate lighting (unless OSM tags it), potholes, median, pedestrians and crash history.
 - The demo network is synthetic and drawn over Greater Noida (Pari Chowk and Bennett University are pinned to their real locations), so its other roads do not follow real streets. In **Any place** mode the routes are real OpenStreetMap roads, but only curvature, junctions and road class are measured; lighting, potholes, median and crash history are estimated from typical values.
