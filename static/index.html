@@ -19,6 +19,19 @@
   <input id="askIn" placeholder='Ask Road AI… "raat 11 baje baarish mein Bennett ka safe rasta"'><button type="submit" class="sm">Ask</button></form>
 </header>
 <div id="askReply" class="askreply hide"></div>
+<div id="intro" class="intro hide"><div class="introbox">
+ <div class="ilogo">🚦</div><h1>Road Safety AI</h1>
+ <p class="itag">Predict where and when roads turn deadly · explain why · warn the driver · plan the fix</p>
+ <div class="istats"><div><b data-n="461312">0</b><span>road accidents in India, 2022</span></div><div><b data-n="168491">0</b><span>people killed (MoRTH 2022)</span></div>
+  <div><b data-n="19">0</b><span>deaths every hour</span></div></div>
+ <p class="ilive">On Indian roads one person dies about every <b>3 minutes</b>. This page has been open for <b id="iDead">0:00</b>.</p>
+ <div class="ipillars"><div><span>🔮</span><b>Predict</b><small>calibrated ML risk per stretch, per hour, per weather</small></div>
+  <div><span>🧠</span><b>Explain</b><small>exact Shapley values + cheapest-fix counterfactuals</small></div>
+  <div><span>🔊</span><b>Alert</b><small>voice only at HIGH danger points, physics-timed</small></div>
+  <div><span>🏛️</span><b>Plan</b><small>knapsack budgets, patrol coverage, audit reports</small></div></div>
+ <div class="istack">HistGradientBoosting · isotonic calibration · exact Shapley · Dijkstra · 0/1 knapsack · max-coverage · DBSCAN · Isolation Forest · OpenStreetMap · Open-Meteo · UK STATS19</div>
+ <button id="introGo">🚀 Launch the dashboard</button>
+ <div class="iteam">Mukund · Khushi · Ishika — B.Tech AI/ML, Bennett University</div></div></div>
 <main>
 <div class="mapwrap"><div id="map"></div>
  <div id="fcBadge" class="fcbadge hide"></div>

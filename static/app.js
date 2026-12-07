@@ -930,3 +930,16 @@ $('askMic').onclick = () => {
   r.onerror = e => askShow(`🎙️ Mic error (${e.error}). Mic ke liye internet + permission chahiye; type karke bhi pooch sakte ho.`);
   r.onend = () => $('askMic').classList.remove('rec'); r.start();
 };
+
+
+// ------------------------------------------------------------------ intro screen (shown once per browser session; ?intro=1 forces it)
+(function intro() {
+  const force = /[?&]intro=1/.test(location.search);
+  if (!force && sessionStorage.getItem('introSeen')) return;
+  const el = $('intro'); el.classList.remove('hide'); const t0 = Date.now();
+  el.querySelectorAll('[data-n]').forEach(b => {const n = +b.dataset.n, t1 = performance.now();
+    const step = now => {const k = Math.min(1, (now - t1) / 1600), e = 1 - (1 - k) ** 3; b.textContent = Math.round(n * e).toLocaleString('en-IN'); if (k < 1) requestAnimationFrame(step)};
+    requestAnimationFrame(step)});
+  const iv = setInterval(() => {const sec = Math.floor((Date.now() - t0) / 1000); $('iDead').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`}, 500);
+  $('introGo').onclick = () => {sessionStorage.setItem('introSeen', 1); clearInterval(iv); el.classList.add('out'); setTimeout(() => el.classList.add('hide'), 500); map && map.invalidateSize()};
+})();
