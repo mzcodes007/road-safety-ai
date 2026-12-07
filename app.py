@@ -104,6 +104,21 @@ def segment_detail(sid):
         history_fatal=int(((core.ACC.segment_id == sid) & (core.ACC.severity == "fatal")).sum()))
 
 
+@app.get("/api/scan")
+def scan():
+    """Every real OpenStreetMap road in the visible map box, risk-scored by the model (needs internet)."""
+    h, w, we, m = cond()
+    try:
+        box = [float(request.args[k]) for k in ("s", "w", "n", "e")]
+        r = core.scan_area(*box, h, w, we, m)
+    except ValueError as ex:
+        return jsonify(error=str(ex)), 400
+    except Exception as ex:
+        return jsonify(error=f"Road scan needs internet (OpenStreetMap Overpass API): {ex}. The demo network works offline."), 503
+    return jsonify({**r, "conditions": f"{h:02d}:00 {WEATHER_LABEL[w]}{' weekend' if we else ''}",
+                    "source": "OpenStreetMap via Overpass API (measured: curvature, junctions, road class, lighting where tagged; rest estimated)"})
+
+
 @app.get("/api/patrol")
 def patrol():
     """Where to station k patrol / ambulance units right now (exact maximum coverage of expected harm)."""

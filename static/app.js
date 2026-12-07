@@ -13,7 +13,7 @@ const pct = v => (v * 100).toFixed(1) + '%';
 const S = {hour: new Date().getHours(), weather: 'clear', weekend: [0, 6].includes(new Date().getDay()) ? 1 : 0, month: new Date().getMonth() + 1,
   lang: 'en', tab: 'driver', state: 'normal', segs: [], segById: {}, routes: null, pick: 'safest', running: false, pos: 0, cum: [], path: [],
   alerted: new Set(), beh: {normal: 1, drowsy: 0, aggressive: 0}, anomaly: false, plan: null, charts: {}};
-let cfg, map, roadLayer, routeLayer, hotLayer, heatLayer, repLayer, dangerLayer, car;
+let cfg, map, roadLayer, routeLayer, hotLayer, heatLayer, repLayer, dangerLayer, car, scanLayer;
 S.zones = []; S.zoneDone = new Set(); S.carAng = 0;
 const q = () => `hour=${S.hour}&weather=${S.weather}&weekend=${S.weekend}&month=${S.month}`;
 
@@ -45,6 +45,11 @@ async function init() {
     'Accident heatmap (history)': heatLayer, 'Driver reports': repLayer}, {collapsed: false, position: 'topright'}).addTo(map);
   cfg.nodes.forEach(n => L.circleMarker([n.lat, n.lon], {radius: 3, color: '#cbd5e1', weight: 1, fillOpacity: .8}).bindTooltip(n.name).addTo(map));
   map.on('click', mapClick);
+  scanLayer = L.layerGroup().addTo(map); S.layerCtl.addOverlay(scanLayer, '🛰️ AI scan of real roads');
+  const ScanCtl = L.Control.extend({options: {position: 'topleft'}, onAdd() {const b = L.DomUtil.create('button', 'scanbtn');
+    b.innerHTML = '🛰️ AI-scan roads in view'; b.title = 'Score every real OpenStreetMap road visible on the map'; L.DomEvent.disableClickPropagation(b);
+    b.onclick = () => runScan(false); return b}});
+  new ScanCtl().addTo(map);
   dangerLayer = L.layerGroup().addTo(map);
   // top-down car (front = up); rotated to the driving direction every tick
   const carSvg = '<div class="carIco"><svg viewBox="0 0 24 40" width="18" height="30"><rect x="2" y="2" width="20" height="36" rx="7" fill="#2563eb" stroke="#fff" stroke-width="2"/>' +
@@ -73,6 +78,7 @@ async function refresh() {
   });
   if (S.tab === 'auth') loadAuth();
   if (S.tab === 'lab' && $('pgCard')) pgRun();
+  if (S.scan) runScan(true);
 }
 
 // ------------------------------------------------------------------ routing
@@ -836,3 +842,28 @@ async function deployPatrol() {
 }
 $('pGo').onclick = deployPatrol;
 $('pClear').onclick = () => {patrolLayer?.clearLayers(); $('pClear').classList.add('hide')};
+
+
+// ------------------------------------------------------------------ AI scan: every real road in the visible map area
+async function runScan(again) {
+  const box = again && S.scan ? S.scan.box : (b => ({s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast()}))(map.getBounds());
+  const el = $('scanBadge'); el.classList.remove('hide');
+  if (!again) el.innerHTML = '🛰️ Fetching every real road in view from OpenStreetMap and scoring it with the AI…<div class="bar"><i class="busy"></i></div>';
+  let d;
+  try {const r = await fetch(`/api/scan?s=${box.s}&w=${box.w}&n=${box.n}&e=${box.e}&` + q()); d = await r.json(); if (!r.ok) throw new Error(d.error)}
+  catch (err) {if (!again) el.innerHTML = `⚠️ ${err.message || 'Scan failed'} <button class="sm ghost" id="scanX">✕</button>`; $('scanX') && ($('scanX').onclick = clearScan); return}
+  S.scan = {box}; scanLayer.clearLayers(); map.addLayer(scanLayer);
+  [...d.pieces].reverse().forEach(c => {const w = c.road_type === 'highway' ? 6 : c.road_type === 'arterial' ? 5 : 3;
+    L.polyline(c.coords, {color: COL[c.band], weight: w, opacity: c.band === 'low' ? .65 : .95})
+      .bindTooltip(`<b>${c.name}</b> · OSM ${c.highway}<br>Risk index <b>${c.index}</b>/100 (${c.band}) · P=${pct(c.risk)}<br>${c.reasons.join(' · ') || 'no strong risk factor'}<br><small>measured: ${c.measured.join(', ')}; rest estimated</small>`, {sticky: true})
+      .addTo(scanLayer)});
+  const top = d.pieces.filter(c => c.band === 'high').slice(0, 3);
+  el.innerHTML = `<div class="row" style="gap:10px"><b style="font-size:20px">${d.pieces.length.toLocaleString()}</b><span>real road stretches scanned · ${d.km} km · ${d.conditions}</span>
+     <button class="sm ghost" id="scanX" title="Remove the scan">✕</button></div>
+    <div class="row" style="gap:6px;margin-top:4px"><span class="pill high">${d.counts.high} HIGH</span><span class="pill medium">${d.counts.medium} MEDIUM</span><span class="pill low">${d.counts.low} LOW</span></div>
+    ${top.length ? `<div class="small" style="margin-top:4px">Riskiest: ${top.map(c => `<a href="#" data-ll="${c.coords[0]}">${c.name} (${c.index})</a>`).join(' · ')}</div>` : ''}
+    <div class="small mute" style="margin-top:4px">Data: ${d.data === 'live' ? 'live OpenStreetMap (Overpass)' : d.data} · measured: curvature, junctions, road class${d.lit_measured ? `, lighting on ${d.lit_measured} stretches` : ''}; rest estimated. Change hour/weather: it re-scores.</div>`;
+  $('scanX').onclick = clearScan;
+  el.querySelectorAll('a[data-ll]').forEach(a => a.onclick = e => {e.preventDefault(); map.flyTo(a.dataset.ll.split(',').map(Number), 17)});
+}
+function clearScan() {S.scan = null; scanLayer.clearLayers(); $('scanBadge').classList.add('hide')}

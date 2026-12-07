@@ -155,3 +155,10 @@ button{transition:filter .15s,transform .1s}button:hover:not(:disabled){filter:b
 @keyframes copPulse{50%{box-shadow:0 0 0 9px rgba(56,189,248,.08),0 4px 12px rgba(0,0,0,.5)}}
 .pbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.pbar div{background:#0d1729;border:1px solid var(--line);border-radius:9px;padding:6px;text-align:center}
 .pbar b{display:block;font-size:20px}.pbar span{font-size:10.5px;color:var(--mute)}
+
+/* ---- AI scan of real roads ---- */
+.scanbtn{background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;border:0;border-radius:9px;padding:7px 11px;font-weight:600;font-size:12.5px;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.45)}
+.scanbtn:hover{filter:brightness(1.15)}
+.scanbadge{top:auto;bottom:118px;left:12px;max-width:430px}.scanbadge a{color:#93c5fd}
+.bar i.busy{width:40%;animation:busy 1.1s ease-in-out infinite alternate}
+@keyframes busy{from{margin-left:0}to{margin-left:60%}}

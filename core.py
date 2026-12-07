@@ -482,3 +482,19 @@ def score_osm_routes(routes, hour, weather, weekend, month):
     if safest["avg_index"] >= fastest["avg_index"] - .5: safest = fastest        # no genuinely safer option
     return dict(fastest={**fastest, "mode": "fastest"}, safest={**safest, "mode": "safest"}, same=fastest is safest,
                 alternatives=len(out))
+
+
+def scan_area(s, w, n, e, hour, weather, weekend, month):
+    """Risk for EVERY real road in a map box: Overpass -> ~400 m pieces -> same model."""
+    import osm
+    if haversine_m((s, w), (n, e)) > 9000: raise ValueError("Area too large: zoom in (max ~6 x 6 km) and scan again.")
+    ways, src = osm.overpass_ways(s, w, n, e)
+    pieces = osm.scan_pieces(ways, CLASS_MEANS)[:4000]
+    if not pieces: return dict(pieces=[], counts=dict(high=0, medium=0, low=0), km=0, data=src, lit_measured=0)
+    X, p = score_attrs([c["attrs"] for c in pieces], hour, weather, weekend, month)
+    reasons = quick_reasons(X)
+    for k, c in enumerate(pieces):
+        c.update(risk=round(float(p[k]), 4), index=round(float(risk_index(p[k])), 1), band=band(p[k]), reasons=reasons[k]); c.pop("attrs")
+    pieces.sort(key=lambda c: -c["risk"])
+    return dict(pieces=pieces, counts={b: sum(c["band"] == b for c in pieces) for b in ("high", "medium", "low")},
+                km=round(sum(c["length_m"] for c in pieces) / 1000, 1), data=src, lit_measured=sum("lighting (OSM 'lit' tag)" in c["measured"] for c in pieces))

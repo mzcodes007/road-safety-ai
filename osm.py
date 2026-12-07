@@ -124,3 +124,104 @@ def chunk_route(route, class_means):
                            name=(nm[0][0] if nm else "Unnamed road"), road_type=cls, osrm_kmh=round(v),
                            intersections=n_int, attrs={f: float(attrs[f]) for f in SEG_FEATURES}))
     return chunks, pts
+
+
+# ---------------------------------------------------------------- "Scan roads in view": every real road in a box
+_SCAN_CACHE = {}
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"]
+HW_CLASS = {"motorway": "highway", "trunk": "highway", "motorway_link": "highway", "trunk_link": "highway",
+            "primary": "arterial", "secondary": "arterial", "tertiary": "arterial", "primary_link": "arterial",
+            "secondary_link": "arterial", "tertiary_link": "arterial", "unclassified": "local", "residential": "local"}
+
+
+SNAPSHOT = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "data", "osm_snapshot.json")
+
+
+def _overpass_live(s, w, n, e, timeouts=(10, 5, 5)):
+    """Ask Overpass (main server, then mirrors) with short timeouts so the UI never hangs."""
+    q = f'[out:json][timeout:25];way["highway"~"^({"|".join(HW_CLASS)})$"]({s},{w},{n},{e});out geom;'
+    err = None
+    for url, tmo in zip(OVERPASS, timeouts):
+        try:
+            req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(), headers=UA)
+            d = json.load(urllib.request.urlopen(req, timeout=tmo))    # mirrors sometimes answer HTML errors -> ValueError
+            if "remark" in d and "error" in d["remark"].lower(): raise RuntimeError(d["remark"][:120])
+            return [dict(nodes=x.get("nodes", []), tags={k: v for k, v in x.get("tags", {}).items() if k in ("highway", "name", "ref", "lit")},
+                         geometry=[dict(lat=round(g["lat"], 6), lon=round(g["lon"], 6)) for g in x["geometry"]])
+                    for x in d.get("elements", []) if x.get("type") == "way" and x.get("geometry")]
+        except Exception as ex:
+            err = ex
+    raise OSError(f"Overpass API unreachable ({err})")
+
+
+def overpass_ways(s, w, n, e):
+    """Real OpenStreetMap roads in a box (Overpass API, free, no key). Cached per box. If Overpass is down or
+    there is no internet, falls back to the saved OSM snapshot of the demo area (data/osm_snapshot.json).
+    Returns (ways, source)."""
+    key = tuple(round(x, 3) for x in (s, w, n, e))
+    if key in _SCAN_CACHE: return _SCAN_CACHE[key]
+    try:
+        res = (_overpass_live(s, w, n, e), "live")
+    except OSError:
+        try: snap = json.load(open(SNAPSHOT, encoding="utf-8"))
+        except (OSError, ValueError): raise OSError("Overpass API unreachable and no saved snapshot")
+        inbox = lambda g: s <= g["lat"] <= n and w <= g["lon"] <= e
+        ways = [wy for wy in snap["ways"] if any(inbox(g) for g in wy["geometry"])]
+        if not ways: raise OSError("Overpass API unreachable, and this area is outside the saved snapshot (demo area only)")
+        res = (ways, f"saved OSM snapshot ({snap['saved']})")
+    _SCAN_CACHE[key] = res
+    return res
+
+
+def save_snapshot(boxes):
+    """Fetch the demo area once and save it, so the road scan also works offline. python -c "import osm; osm.save_snapshot(osm.DEMO_BOXES)" """
+    import datetime, time
+    seen, ways = set(), []
+    for b in boxes:
+        for attempt in range(6):
+            try: got = _overpass_live(*b, timeouts=(40, 20, 20)); break
+            except OSError:
+                if attempt == 5: raise
+                time.sleep(8)
+        for wy in got:
+            k = (tuple(wy["nodes"][:2]), len(wy["nodes"]), wy["geometry"][0]["lat"])
+            if k not in seen: seen.add(k); ways.append(wy)
+        time.sleep(2)
+    json.dump(dict(saved=datetime.date.today().isoformat(), boxes=boxes, ways=ways), open(SNAPSHOT, "w", encoding="utf-8"), separators=(",", ":"))
+    return len(ways)
+
+
+DEMO_BOXES = [(28.440, 77.495, 28.480, 77.535), (28.440, 77.535, 28.480, 77.570), (28.435, 77.570, 28.470, 77.600)]   # Pari Chowk -> Bennett
+
+
+def scan_pieces(ways, class_means, piece_m=400):
+    """Each OSM way -> ~400 m pieces with MEASURED curvature, junctions (shared OSM nodes), road class and,
+    where OSM has the 'lit' tag, street lighting. Everything else = typical value for the class (estimated)."""
+    use = Counter(nd for wy in ways for nd in set(wy.get("nodes", [])))
+    out = []
+    for wy in ways:
+        t = wy.get("tags", {}); cls = HW_CLASS.get(t.get("highway"), "local")
+        pts = [(g["lat"], g["lon"]) for g in wy["geometry"]]; nodes = wy.get("nodes", [None] * len(pts))
+        if len(nodes) != len(pts): nodes = [None] * len(pts)
+        cum = [0.0]
+        for p, q in zip(pts, pts[1:]): cum.append(cum[-1] + haversine_m(p, q))
+        total = cum[-1]
+        if total < 30: continue
+        n = max(1, int(round(total / piece_m))); edges = np.linspace(0, total, n + 1)
+        for k in range(n):
+            idx = [i for i, c in enumerate(cum) if edges[k] - 1e-6 <= c <= edges[k + 1] + 1e-6]
+            if not idx: continue
+            i0, i1 = max(0, idx[0] - (1 if cum[idx[0]] > edges[k] else 0)), min(len(pts) - 1, idx[-1] + (1 if cum[idx[-1]] < edges[k + 1] else 0))
+            cpts = pts[i0:i1 + 1]; km = max((edges[k + 1] - edges[k]) / 1000, .05)
+            junc = sum(1 for nd in nodes[i0:i1 + 1] if nd is not None and use[nd] >= 2)
+            attrs = dict(class_means[cls]); measured = ["curvature", "junctions", "road class"]
+            attrs.update(curvature=round(real_curvature(cpts), 3) if len(cpts) >= 3 else .05,
+                         junction_density=round(float(min(1.0, junc / km / 8)), 3),
+                         is_highway=int(cls == "highway"), is_arterial=int(cls == "arterial"),
+                         speed_limit=ROAD_TYPES[cls]["limit"], lanes=ROAD_TYPES[cls]["lanes"])
+            if t.get("lit") in ("yes", "no"): attrs["poor_light"] = int(t["lit"] == "no"); measured.append("lighting (OSM 'lit' tag)")
+            out.append(dict(coords=[[round(a, 6), round(b, 6)] for a, b in cpts], name=t.get("name") or t.get("ref") or "Unnamed road",
+                            road_type=cls, highway=t.get("highway"), length_m=round(edges[k + 1] - edges[k]), measured=measured,
+                            attrs={f: float(attrs[f]) for f in SEG_FEATURES}))
+    return out

@@ -151,13 +151,41 @@ def test_patrol_deployment_is_optimal():
     assert d["high_covered"] <= d["high_total"] and len(d["units"]) == 3
 
 
+def test_scan_real_roads_live_and_snapshot_fallback():
+    """'AI-scan roads in view': OSM ways -> ~400 m pieces -> model. Uses fake Overpass data (no internet), then the
+    saved-snapshot fallback when Overpass is down, then a clear error outside the snapshot."""
+    import osm, json as _j, tempfile
+    way = lambda nodes, pts, hw, lit=None: dict(nodes=nodes, tags={"highway": hw, "name": f"Test {hw}", **({"lit": lit} if lit else {})},
+                                               geometry=[dict(lat=a, lon=b) for a, b in pts])
+    pts1 = [(28.460 + .0009 * i, 77.510 + .0004 * (i % 3)) for i in range(12)]          # wiggly ~1.2 km
+    pts2 = [(28.4645, 77.505 + .001 * i) for i in range(10)]                             # straight, crosses way 1
+    ways = [way(list(range(1, 13)), pts1, "primary", "no"), way([100 + i for i in range(10)][:5] + [6] + [200 + i for i in range(4)], pts2, "residential")]
+    real_live, real_snap, osm._SCAN_CACHE = osm._overpass_live, osm.SNAPSHOT, {}
+    try:
+        osm._overpass_live = lambda *a, **k: ways
+        d = C.get(f"/api/scan?s=28.45&w=77.50&n=28.48&e=77.53&{Q}").get_json()
+        assert d["data"] == "live" and len(d["pieces"]) >= 3 and sum(d["counts"].values()) == len(d["pieces"])
+        assert d["lit_measured"] >= 1 and all(0 <= c["risk"] <= 1 for c in d["pieces"])
+        def down(*a, **k): raise OSError("overpass down")
+        osm._overpass_live, osm._SCAN_CACHE = down, {}
+        with tempfile.TemporaryDirectory() as tmp:
+            osm.SNAPSHOT = tmp + "/snap.json"; _j.dump(dict(saved="2026-12-07", ways=ways), open(osm.SNAPSHOT, "w"))
+            d = C.get(f"/api/scan?s=28.45&w=77.50&n=28.48&e=77.53&{Q}").get_json()
+            assert "snapshot" in d["data"] and len(d["pieces"]) >= 3
+            r = C.get(f"/api/scan?s=12.9&w=77.5&n=12.95&e=77.55&{Q}")                  # Bengaluru: not in snapshot
+            assert r.status_code == 503 and "internet" in r.get_json()["error"]
+        assert C.get(f"/api/scan?s=28.3&w=77.3&n=28.6&e=77.7&{Q}").status_code == 400      # too large
+    finally:
+        osm._overpass_live, osm.SNAPSHOT, osm._SCAN_CACHE = real_live, real_snap, {}
+
+
 def test_frontend_widgets_present():
     """The UI pieces the demo relies on are served: danger list, forecast card, driving HUD, trip scorecard."""
     html = C.get("/").get_data(as_text=True)
     js = C.get("/static/app.js").get_data(as_text=True)
     for el in ('id="danger"', 'id="fcCard"', 'id="hud"', 'id="trip"', 'id="mchip"', 'id="audit"', 'id="camBox"', 'id="patrolCard"'):
         assert el in html, el
-    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast", "function auditReport", "function camFrame", "function pgRun", "function deployPatrol"):
+    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast", "function auditReport", "function camFrame", "function pgRun", "function deployPatrol", "function runScan"):
         assert fn in js, fn
 
 
