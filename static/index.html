@@ -13,11 +13,13 @@
  <label class="ctl">Month <select id="month"></select></label>
  <label class="ctl"><input type="checkbox" id="weekend"> Weekend</label>
  <span class="seg" id="lang"><button data-l="en" class="on">EN</button><button data-l="hi">हिं</button></span>
+ <span class="mchip" id="mchip" title="Road-risk model in use"><i></i>loading model…</span>
  <button class="ghost sm" id="live" title="Use the current time and live weather">📡 Live: <span id="liveTxt">loading…</span></button>
 </header>
 <main>
 <div class="mapwrap"><div id="map"></div>
  <div id="fcBadge" class="fcbadge hide"></div>
+ <div id="hud" class="hud hide"></div>
  <div class="legend"><b>Predicted risk</b><br><i style="background:var(--low)"></i>Low <i style="background:var(--med)"></i>Medium <i style="background:var(--high)"></i>High<br>
   <i style="background:#60a5fa"></i>Safest route <i style="background:#94a3b8"></i>Fastest route<br><span class="dzl">⚠</span>Danger point (voice) <i style="background:#f59e0b;width:8px;height:8px;border-radius:50%"></i>Caution (screen only)</div></div>
 <aside id="aside">
@@ -89,5 +91,6 @@
 </aside></main>
 
 <div class="drawer hide" id="drawer"><div id="drawerBody"></div></div>
+<div class="modal hide" id="trip"><div id="tripBody"></div></div>
 <script src="/static/app.js"></script>
 </body></html>

@@ -4,8 +4,9 @@
     {
       "name": "road-safety-app",
       "runtimeExecutable": "venv\\Scripts\\python.exe",
-      "runtimeArgs": ["app.py"],
-      "port": 5000
+      "runtimeArgs": ["-c", "import app; app.app.run(port=5055, threaded=True)"],
+      "port": 5055,
+      "autoPort": false
     }
   ]
 }

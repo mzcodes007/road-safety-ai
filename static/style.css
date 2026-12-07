@@ -83,3 +83,46 @@ img.rep{width:100%;border-radius:8px;background:#fff}
 .fcbadge{position:absolute;top:12px;left:56px;z-index:950;max-width:calc(100% - 300px);background:rgba(11,18,32,.93);border:1px solid var(--line);
   border-radius:12px;padding:10px 16px;text-align:center;min-width:240px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .fcbadge b{font-size:20px}.fcbadge .bar{margin-top:6px}.fcbadge .bar i{background:var(--violet)}
+
+/* live driving HUD */
+.hud{position:absolute;right:12px;bottom:22px;z-index:950;width:270px;background:rgba(11,18,32,.94);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+.hud .hrow{display:flex;gap:8px;align-items:stretch}
+.hud .spd{flex:1.2;border-radius:10px;background:#0d1729;border:2px solid #22314d;text-align:center;padding:4px 0}
+.hud .spd b{display:block;font-size:30px;line-height:1.05}.hud .spd span{font-size:10px;color:var(--mute)}
+.hud .spd.over{border-color:var(--high);animation:pulse 1s infinite}.hud .spd.over b{color:#fca5a5}
+.hud .adv{flex:1;border-radius:10px;background:#fff;color:#111;text-align:center;padding:4px 0;border:4px solid #dc2626}
+.hud .adv span{display:block;font-size:9px;text-transform:uppercase;color:#555}.hud .adv b{font-size:22px}
+.hud .st{flex:.9;border-radius:10px;border:2px solid;text-align:center;padding:4px 0;background:#0d1729}.hud .st span{display:block;font-size:20px}.hud .st small{color:var(--mute);font-size:10px}
+.hz{margin-top:8px;font-size:12px;padding:5px 8px;border-radius:7px;background:#22314d}.hz.red{background:#7f1d1d;color:#fff;font-weight:700}.hz.ok{background:#14532d}
+.hbar{position:relative;height:6px;border-radius:4px;background:#22314d;margin-top:5px}.hbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#f59e0b,#ef4444);transition:width .25s}
+.hbar span{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff}
+.hmeta{margin-top:6px;font-size:11px;color:var(--mute)}
+/* trip scorecard modal */
+.modal{position:fixed;inset:0;background:rgba(3,8,20,.65);display:grid;place-items:center;z-index:2100}
+.modal>div{width:min(620px,94vw);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+.trip{display:flex;gap:16px;align-items:center;margin-top:8px}
+.ring{width:118px;height:118px;border-radius:50%;flex:0 0 118px;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),#22314d 0)}
+.ring>div{width:92px;height:92px;border-radius:50%;background:var(--panel);display:grid;place-items:center;align-content:center}
+.ring b{font-size:32px;line-height:1}.ring span{font-size:11px;color:var(--mute)}
+
+/* ---- UI polish (final milestone) ---- */
+header{background:linear-gradient(90deg,#0d1729 0%,#111f3a 55%,#1a1533 100%);box-shadow:0 2px 14px rgba(0,0,0,.35);position:relative;z-index:1000}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,#3b82f6,#a855f7,#ef4444,transparent);opacity:.7}
+.logo{box-shadow:0 0 16px rgba(239,68,68,.45)}
+.mchip{display:inline-flex;gap:6px;align-items:center;font-size:11px;color:#cbd5e1;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.35);border-radius:20px;padding:3px 10px}
+.mchip i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.35}}
+.card{background:linear-gradient(180deg,#182742 0%,#14203a 100%);transition:border-color .2s,box-shadow .2s}
+.card:hover{border-color:#33507a;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.card h3{letter-spacing:.2px}
+.tabs button{position:relative;transition:color .2s,background .2s}
+.tabs button.on::after{content:"";position:absolute;left:18%;right:18%;top:0;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#3b82f6,#a855f7)}
+.tabs button:hover:not(.on){color:#cbd5e1;background:rgba(255,255,255,.03)}
+button{transition:filter .15s,transform .1s}button:hover:not(:disabled){filter:brightness(1.12)}button:active:not(:disabled){transform:translateY(1px)}
+.kpi{background:linear-gradient(180deg,#1a2b49,#14203a)}
+.kpi b{background:linear-gradient(180deg,#fff,#b9c8e0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pane{scrollbar-width:thin;scrollbar-color:#2a3d5e transparent}
+.pane::-webkit-scrollbar{width:8px}.pane::-webkit-scrollbar-thumb{background:#2a3d5e;border-radius:6px}
+.legend{backdrop-filter:blur(4px);border-radius:10px}
+.pane>*{animation:fadein .25s ease-out}@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

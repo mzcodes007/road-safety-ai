@@ -51,6 +51,8 @@ async function init() {
     '<rect x="5" y="9" width="14" height="8" rx="2" fill="#bfdbfe"/><rect x="5" y="28" width="14" height="5" rx="2" fill="#93c5fd"/><circle cx="7" cy="4.6" r="1.7" fill="#fde047"/><circle cx="17" cy="4.6" r="1.7" fill="#fde047"/></svg></div>';
   car = L.marker(cfg.center, {icon: L.divIcon({className: '', html: carSvg, iconSize: [18, 30], iconAnchor: [9, 15]}), zIndexOffset: 1000}).addTo(map);
 
+  API('/api/model').then(m => {const f = m.road.final_test;
+    $('mchip').innerHTML = `<i></i>AI live · ${m.road.best} · ROC-AUC ${f.roc_auc.toFixed(3)} · calibrated${m.severity_source === 'real' ? ' · severity: real UK data' : ''}`});
   await refresh(); await planRoute(); loadReports(); loadHot(); loadHeat(); updatePhysics(); renderProbs();
   loadRadar(); await loadWeather(true); loadForecast(); setInterval(() => loadWeather(S.live), 10 * 60 * 1000);
   setInterval(tick, 250); setInterval(behTick, 2000);
@@ -165,6 +167,7 @@ function tick() {
   const reach = lookahead(v); updatePhysics();
   const cur = S.routeSegs.find(s => S.pos >= s.start && S.pos < s.end);
   const next = S.routeSegs.find(s => s.start > S.pos);
+  trackTrip(v, cur); renderHud(v, cur);
   if (cur) {
     const seg = S.segById[cur.id];
     $('nextInfo').innerHTML = `On <b>${seg.name}</b> · risk index ${seg.index} (${seg.band})` +
@@ -176,7 +179,7 @@ function tick() {
   }
   if (cur && lastAdv && v > lastAdv + 5 && !overWarned.has(cur.id) && Date.now() - lastBig > 7000) {overWarned.add(cur.id);
     banner('info', `ℹ️ ${S.lang === 'hi' ? `सलाह दी गई गति ${lastAdv} है` : `Advised speed here is ${lastAdv} km/h`} - you are at ${v}.`)}
-  if (S.pos >= total - 1) {S.running = false; $('go').textContent = '▶ Start'; banner('', '🏁 Destination reached. Trip summary is in the alert log.')}
+  if (S.pos >= total - 1) {S.running = false; $('go').textContent = '▶ Start'; banner('', '🏁 Destination reached. Your trip safety scorecard is on screen.'); endTrip()}
 }
 async function fire(s, d, v) {
   const id = s.id, seg = S.segById[id], where = seg && seg.attrs ? {features: seg.attrs, name: seg.name} : {segment_id: id};
@@ -185,7 +188,7 @@ async function fire(s, d, v) {
   lastAdv = r.advisory_speed; $('advS').textContent = r.advisory_speed;
   const z = S.zones.find(z => z.seg_ids.includes(id));
   if (z) {                                   // RED danger point: banner + voice, once per zone
-    if (S.zoneDone.has(z.n)) return; S.zoneDone.add(z.n);
+    if (S.zoneDone.has(z.n)) return; S.zoneDone.add(z.n); if (S.trip) {S.trip.alerts++; if (r.level === 'critical') S.trip.critical++}
     document.getElementById('dz' + z.n)?.classList.add('live');
     const lvl = r.level === 'critical' ? 'critical' : 'high', msg = r.message || `High risk stretch in ${Math.round(d)} metres.`;
     banner(lvl, `${lvl === 'critical' ? '🛑' : '⚠️'} Danger point #${z.n}: ${msg}`); say(msg); lastBig = Date.now();
@@ -205,16 +208,16 @@ function driverWarn() {   // behaviour AI: ONE voice warning when the state turn
   const st = S.beh.drowsy >= cfg.beh_alert ? 'drowsy' : S.beh.aggressive >= cfg.beh_alert ? 'aggressive' : null;
   if (!st || Date.now() - lastBig < 6000) return;
   if (S.lastWarn && S.lastWarn.st === st && Date.now() - S.lastWarn.t < 60000) return;
-  S.lastWarn = {st, t: Date.now()}; const m = DRV_MSG[S.lang][st];
+  S.lastWarn = {st, t: Date.now()}; const m = DRV_MSG[S.lang][st]; if (S.trip) S.trip.warnings++;
   banner('caution', '🧠 ' + m); say(m); addLog('caution', '🔊 DRIVER STATE', `${st} (behaviour AI, simulated sensors)`);
 }
 function banner(cls, text) {$('banner').className = cls; $('bannerText').textContent = text}
 function say(t) {if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t);
   u.lang = S.lang === 'hi' ? 'hi-IN' : 'en-IN'; u.rate = 1.02; speechSynthesis.speak(u)}
-function resetDrive() {S.lastAlert = null; S.lastWarn = null; S.zoneDone.clear(); document.querySelectorAll('.dz.live').forEach(e => e.classList.remove('live')); S.running = false; S.pos = 0; S.alerted.clear(); overWarned.clear(); lastAdv = null; $('go').textContent = '▶ Start';
+function resetDrive() {S.trip = null; $('hud').classList.add('hide'); S.lastAlert = null; S.lastWarn = null; S.zoneDone.clear(); document.querySelectorAll('.dz.live').forEach(e => e.classList.remove('live')); S.running = false; S.pos = 0; S.alerted.clear(); overWarned.clear(); lastAdv = null; $('go').textContent = '▶ Start';
   if (S.path.length) {car.setLatLng(S.path[0]); faceAhead()} banner('', 'Reset. Press Start.'); $('advS').textContent = '-'}
 $('go').onclick = () => {S.running = !S.running; $('go').textContent = S.running ? '⏸ Pause' : '▶ Start';
-  if (S.running && S.pos === 0) banner('', '🚗 Driving… monitoring road risk and driver behaviour.')};
+  if (S.running && S.pos === 0) {banner('', '🚗 Driving… monitoring road risk and driver behaviour.'); S.trip = newTrip()}};
 $('rst').onclick = () => {resetDrive(); $('log').innerHTML = 'No alerts yet.'; $('log').classList.add('mute')};
 $('spd').oninput = e => {$('spdv').textContent = e.target.value; updatePhysics()};
 $('state').onclick = e => {const b = e.target.closest('button'); if (!b) return; S.state = b.dataset.s;
@@ -232,6 +235,7 @@ async function behTick() {
   const r = await post('/api/behavior', f);
   for (const k in S.beh) S.beh[k] = .6 * S.beh[k] + .4 * r.probs[k];
   S.anomaly = r.anomaly; renderProbs(); driverWarn();
+  if (S.trip) S.trip.beh.push({km: +(S.pos / 1000).toFixed(2), drowsy: +(S.beh.drowsy * 100).toFixed(0), aggressive: +(S.beh.aggressive * 100).toFixed(0)});
   $('telem').textContent = `PERCLOS ${(f.perclos * 100).toFixed(0)}% · lane dev ${f.lane_dev_std.toFixed(2)} m · harsh brakes ${f.harsh_brakes}/min · over-limit ${f.over_limit_pct.toFixed(0)}% · yawns ${f.yawns_per_min.toFixed(1)}/min`;
 }
 function renderProbs() {
@@ -558,3 +562,69 @@ $('fcPlay').onclick = async () => {
   for (let k = 0; k < S.fc.hours.length && S.fcPlaying; k++) {showFcHour(k); await sleep(750)}
   if (S.fcPlaying) {await sleep(1500); stopFc()}
 };
+
+// ------------------------------------------------------------------ live driving HUD (map overlay)
+function renderHud(v, cur) {
+  const el = $('hud'); if (S.tab !== 'driver') return el.classList.add('hide'); el.classList.remove('hide');
+  const adv = lastAdv, over = adv && v > adv + 5, seg = cur && S.segById[cur.id];
+  const z = S.zones.find(z => z.end > S.pos && !(S.pos >= z.start && S.pos < z.end) && z.start > S.pos);
+  const inZone = S.zones.find(z => S.pos >= z.start && S.pos < z.end);
+  const st = S.beh.drowsy >= cfg.beh_alert ? 'drowsy' : S.beh.aggressive >= cfg.beh_alert ? 'aggressive' : 'normal';
+  const stC = {normal: '#22c55e', drowsy: '#a855f7', aggressive: '#ef4444'}[st], stI = {normal: '😊', drowsy: '😴', aggressive: '😠'}[st];
+  let dz;
+  if (inZone) dz = `<div class="hz red">⚠${inZone.n} IN DANGER ZONE · ${Math.round(inZone.end - S.pos)} m left</div>`;
+  else if (z) {const d = z.start - S.pos, look = lookahead(v);
+    dz = `<div class="hz ${d <= look ? 'red' : ''}">Next danger point ⚠${z.n} in <b>${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m'}</b></div>
+      <div class="hbar"><i style="width:${Math.max(3, Math.min(100, 100 - d / 30))}%"></i><span style="left:${Math.max(0, 100 - look / 30)}%" title="alert look-ahead"></span></div>`}
+  else dz = `<div class="hz ok">✓ No danger points ahead</div>`;
+  el.innerHTML = `<div class="hrow"><div class="spd ${over ? 'over' : ''}"><b>${v}</b><span>km/h</span></div>
+     <div class="adv"><span>advised</span><b>${adv ?? '-'}</b></div>
+     <div class="st" style="border-color:${stC}"><span>${stI}</span><small>${st}</small></div></div>
+    ${dz}
+    <div class="hmeta">${seg ? `On ${seg.name.length > 34 ? seg.name.slice(0, 33) + '…' : seg.name} · risk <b style="color:${COL[seg.band]}">${seg.index}</b>` : ''}</div>`;
+}
+
+// ------------------------------------------------------------------ trip safety scorecard
+function newTrip() {return {t0: Date.now(), ticks: 0, over: 0, impaired: 0, high: 0, alerts: 0, critical: 0, warnings: 0, beh: [], vmax: 0, vsum: 0}}
+function trackTrip(v, cur) {
+  const t = S.trip; if (!t) return;
+  t.ticks++; t.vsum += v; t.vmax = Math.max(t.vmax, v);
+  if (lastAdv && v > lastAdv + 5) t.over++;
+  if (impaired()) t.impaired++;
+  if (cur && cur.band === 'high') t.high++;
+}
+function endTrip() {
+  const t = S.trip; if (!t || !t.ticks) return; S.trip = null;
+  const f = k => t[k] / t.ticks, overF = f('over'), impF = f('impaired'), highF = f('high');
+  const score = Math.max(0, Math.round(100 - 60 * overF - 60 * impF - 5 * t.critical));
+  const grade = score >= 85 ? ['Excellent', '#22c55e'] : score >= 70 ? ['Good', '#84cc16'] : score >= 50 ? ['Needs care', '#f59e0b'] : ['Risky trip', '#ef4444'];
+  const r = S.routes[S.pick], tips = [];
+  if (overF > .1) tips.push(`You were above the advised speed ${Math.round(overF * 100)}% of the time - slow down near danger points.`);
+  if (impF > .1) tips.push('Drowsiness / aggressive signs were detected - take a break every 2 hours.');
+  if (S.pick === 'fastest' && !S.routes.same && r.high_stretches > S.routes.safest.high_stretches) tips.push(`The Safest route had ${r.high_stretches - S.routes.safest.high_stretches} fewer high-risk stretches.`);
+  if (!tips.length) tips.push('Great drive - speed matched the advice and no impairment was detected.');
+  $('tripBody').innerHTML = `<div class="row"><h2 style="margin:0;font-size:17px;flex:1">🏁 Trip safety scorecard</h2><button class="ghost sm" id="tripX">✕</button></div>
+   <div class="trip">
+    <div class="ring" style="--p:${score};--c:${grade[1]}"><div><b>${score}</b><span>/100</span></div></div>
+    <div><div style="font-size:18px;font-weight:700;color:${grade[1]}">${grade[0]}</div>
+     <div class="small mute">${r.km} km · ${S.pick} route · ${S.hour}:00 ${cfg.weathers[S.weather]}</div>
+     <div class="small mute" style="margin-top:6px">Score = 100 − 60 × (share of time above advised speed) − 60 × (share of time drowsy/aggressive) − 5 × (critical alerts). A simple, transparent rule - not an ML model.</div></div></div>
+   <div class="kpis" style="margin-top:12px">
+    <div class="kpi"><b>${Math.round(overF * 100)}%</b><span>time over advised speed</span></div>
+    <div class="kpi"><b>${Math.round(highF * 100)}%</b><span>time on HIGH-risk stretches</span></div>
+    <div class="kpi"><b>${t.alerts}</b><span>danger-point alerts${t.critical ? ` (${t.critical} critical)` : ''}</span></div>
+    <div class="kpi"><b>${Math.round(impF * 100)}%</b><span>time drowsy / aggressive</span></div></div>
+   <div class="card"><h3>Driver state through the trip <span class="r mute small">behaviour AI · simulated sensors</span></h3><canvas id="cTrip" height="110"></canvas></div>
+   <div class="card"><h3>💡 Tips</h3>${tips.map(x => `<div class="small" style="margin:3px 0">• ${x}</div>`).join('')}</div>
+   <div class="row"><button id="tripAgain">↺ Drive again</button><button class="ghost" id="tripClose">Close</button></div>`;
+  $('trip').classList.remove('hide');
+  const b = t.beh.length ? t.beh : [{km: 0, drowsy: 0, aggressive: 0}];
+  mk('cTrip', {type: 'line', data: {labels: b.map(x => x.km + ' km'), datasets: [
+      {label: 'drowsy %', data: b.map(x => x.drowsy), borderColor: '#a855f7', backgroundColor: 'rgba(168,85,247,.15)', fill: true, tension: .3, pointRadius: 0},
+      {label: 'aggressive %', data: b.map(x => x.aggressive), borderColor: '#ef4444', tension: .3, pointRadius: 0}]},
+    options: chartOpts({y: {max: 100}})});
+  const close = () => $('trip').classList.add('hide');
+  $('tripX').onclick = close; $('tripClose').onclick = close;
+  $('tripAgain').onclick = () => {close(); resetDrive(); $('go').click()};
+}
+$('trip').onclick = e => {if (e.target.id === 'trip') $('trip').classList.add('hide')};

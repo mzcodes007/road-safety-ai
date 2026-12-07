@@ -5,3 +5,4 @@ __pycache__/
 data/app.db
 data/stats19_*.csv
 .pytest_cache/
+data/real/

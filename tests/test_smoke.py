@@ -114,6 +114,16 @@ def test_counterfactual_is_cheapest_and_consistent():
     assert C.get(f"/api/counterfactual/{int(core.SEGS.id[i])}?{Q}").status_code == 200
 
 
+def test_frontend_widgets_present():
+    """The UI pieces the demo relies on are served: danger list, forecast card, driving HUD, trip scorecard."""
+    html = C.get("/").get_data(as_text=True)
+    js = C.get("/static/app.js").get_data(as_text=True)
+    for el in ('id="danger"', 'id="fcCard"', 'id="hud"', 'id="trip"', 'id="mchip"'):
+        assert el in html, el
+    for fn in ("function drawDanger", "function faceAhead", "function renderHud", "function endTrip", "function loadForecast"):
+        assert fn in js, fn
+
+
 def test_behavior_classes():
     d = core.behavior(dict(speed_std=3.4, over_limit_pct=6, lane_dev_std=.45, harsh_brakes=1, harsh_accel=0,
                            steer_corr_per_min=14, steer_entropy=.62, perclos=.25, yawns_per_min=1.3))
