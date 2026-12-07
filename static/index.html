@@ -19,6 +19,8 @@
 <main>
 <div class="mapwrap"><div id="map"></div>
  <div id="fcBadge" class="fcbadge hide"></div>
+ <div id="camBox" class="cambox hide"><canvas id="cam"></canvas><span class="camtag"><i></i>AI DASHCAM · model risk 600 m ahead</span>
+  <button class="camx" id="camX" title="Hide the dashcam view">✕</button></div>
  <div id="hud" class="hud hide"></div>
  <div class="legend"><b>Predicted risk</b><br><i style="background:var(--low)"></i>Low <i style="background:var(--med)"></i>Medium <i style="background:var(--high)"></i>High<br>
   <i style="background:#60a5fa"></i>Safest route <i style="background:#94a3b8"></i>Fastest route<br><span class="dzl">⚠</span>Danger point (voice) <i style="background:#f59e0b;width:8px;height:8px;border-radius:50%"></i>Caution (screen only)</div></div>
@@ -46,7 +48,7 @@
    <div class="route" id="routes"></div><div class="small mute" id="routeNote"></div><div id="danger" class="small"></div></div>
   <div class="card"><h3>🎮 Drive simulation</h3>
    <div class="row"><button id="go">▶ Start</button><button class="ghost" id="rst">↺ Reset</button>
-    <label class="ctl">Demo speed <select id="demo"><option>1</option><option>5</option><option selected>10</option><option>20</option></select>×</label></div>
+    <label class="ctl" title="3D dashcam view + map follows the car"><input type="checkbox" id="camOn" checked> 🎥 Dashcam</label><label class="ctl">Demo speed <select id="demo"><option>1</option><option>5</option><option selected>10</option><option>20</option></select>×</label></div>
    <div class="row"><span class="mute">Speed</span><input id="spd" class="grow" type="range" min="20" max="120" value="60"><b id="spdv">60</b> km/h</div>
    <div class="row"><span class="mute">Driver state</span><span class="seg" id="state"><button data-s="normal" class="on">😊 Normal</button><button data-s="drowsy">😴 Drowsy</button><button data-s="aggressive">😠 Aggressive</button></span></div>
    <div class="grid3 small" style="margin-top:8px">

@@ -217,7 +217,8 @@ function say(t) {if (!('speechSynthesis' in window)) return; speechSynthesis.can
 function resetDrive() {S.trip = null; $('hud').classList.add('hide'); S.lastAlert = null; S.lastWarn = null; S.zoneDone.clear(); document.querySelectorAll('.dz.live').forEach(e => e.classList.remove('live')); S.running = false; S.pos = 0; S.alerted.clear(); overWarned.clear(); lastAdv = null; $('go').textContent = '▶ Start';
   if (S.path.length) {car.setLatLng(S.path[0]); faceAhead()} banner('', 'Reset. Press Start.'); $('advS').textContent = '-'}
 $('go').onclick = () => {S.running = !S.running; $('go').textContent = S.running ? '⏸ Pause' : '▶ Start';
-  if (S.running && S.pos === 0) {banner('', '🚗 Driving… monitoring road risk and driver behaviour.'); S.trip = newTrip()}};
+  if (S.running && S.pos === 0) {banner('', '🚗 Driving… monitoring road risk and driver behaviour.'); S.trip = newTrip()}
+  if (S.running && $('camOn').checked && S.path.length) map.setView(at(S.pos), Math.max(map.getZoom(), 16))};   // chase cam
 $('rst').onclick = () => {resetDrive(); $('log').innerHTML = 'No alerts yet.'; $('log').classList.add('mute')};
 $('spd').oninput = e => {$('spdv').textContent = e.target.value; updatePhysics()};
 $('state').onclick = e => {const b = e.target.closest('button'); if (!b) return; S.state = b.dataset.s;
@@ -667,3 +668,74 @@ function endTrip() {
   $('tripAgain').onclick = () => {close(); resetDrive(); $('go').click()};
 }
 $('trip').onclick = e => {if (e.target.id === 'trip') $('trip').classList.add('hide')};
+
+// ------------------------------------------------------------------ AI dashcam: pseudo-3D view of the next 600 m
+// Drawn from the real route geometry (bends come from the path), coloured by the MODEL's band for each stretch;
+// danger points appear as red gantry signs. A visualisation of the model output, not a camera feed.
+const CAM = {pos: 0, t: 0, drops: Array.from({length: 70}, () => [Math.random(), Math.random(), .5 + Math.random()]),
+  stars: Array.from({length: 40}, () => [Math.random(), Math.random() * .9])};
+function camShown() {return $('camOn').checked && S.tab === 'driver' && !$('hud').classList.contains('hide') && S.path.length > 1}
+function camFrame(ts) {
+  requestAnimationFrame(camFrame);
+  const box = $('camBox');
+  if (!camShown()) {box.classList.add('hide'); return}
+  box.classList.remove('hide'); box.style.bottom = (22 + $('hud').offsetHeight + 10) + 'px';
+  const cv = $('cam'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) {cv.width = W * dpr; cv.height = H * dpr}
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  CAM.pos += (S.pos - CAM.pos) * .2; if (Math.abs(S.pos - CAM.pos) > 300) CAM.pos = S.pos;   // smooth between 250 ms ticks
+  const total = S.cum[S.cum.length - 1], night = S.hour >= 19 || S.hour < 6, hz = H * .42;
+  // sky + ground
+  const sky = g.createLinearGradient(0, 0, 0, hz);
+  if (night) {sky.addColorStop(0, '#020617'); sky.addColorStop(1, '#1e293b')} else {sky.addColorStop(0, S.weather === 'clear' ? '#38bdf8' : '#64748b'); sky.addColorStop(1, '#cbd5e1')}
+  g.fillStyle = sky; g.fillRect(0, 0, W, hz);
+  if (night) {g.fillStyle = '#e2e8f0'; CAM.stars.forEach(([x, y]) => g.fillRect(x * W, y * hz * .8, 1.2, 1.2))}
+  g.fillStyle = night ? '#0b1a10' : '#3f6212'; g.fillRect(0, hz, W, H - hz);
+  // camera frame: heading from the car to 15 m ahead
+  const p0 = at(CAM.pos), p1 = at(Math.min(total, CAM.pos + 15));
+  const th = bearing(p0, p1 === p0 ? at(Math.min(total, CAM.pos + 40)) : p1) * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+  const kx = 111320 * Math.cos(p0[0] * Math.PI / 180), ky = 110540, f = W * .9, camH = 4.5;
+  const loc = p => {const dx = (p[1] - p0[1]) * kx, dy = (p[0] - p0[0]) * ky; return [dx * cs - dy * sn, dx * sn + dy * cs]};   // [lateral, forward]
+  const proj = (x, z) => [W / 2 + x * f / z, hz + camH * f / z];
+  const bandAt = d => (S.routeSegs.find(s => d >= s.start && d < s.end) || {}).band;
+  const samples = [];
+  for (let d = 0, step = 3; d <= 600 && CAM.pos + d <= total; d += step, step = Math.min(14, step * 1.06)) {
+    const [x, z] = loc(at(CAM.pos + d)); samples.push({d, x, z, band: bandAt(CAM.pos + d)})}
+  const hw = 4.2;   // half road width (m)
+  for (let i = samples.length - 2; i >= 0; i--) {
+    const a = samples[i], b = samples[i + 1]; if (a.z < 1.5 || b.z < 1.5) continue;
+    let tx = b.x - a.x, tz = b.z - a.z; const n = Math.hypot(tx, tz) || 1; tx /= n; tz /= n;
+    const [la, ra, lb, rb] = [proj(a.x - tz * hw, a.z + tx * hw), proj(a.x + tz * hw, a.z - tx * hw), proj(b.x - tz * hw, b.z + tx * hw), proj(b.x + tz * hw, b.z - tx * hw)];
+    const zone = S.zones.find(zz => CAM.pos + a.d >= zz.start && CAM.pos + a.d < zz.end);
+    const fog = S.weather === 'fog' ? Math.min(1, a.z / 160) : night ? Math.min(.85, a.z / 500) : Math.min(.5, a.z / 900);
+    g.globalAlpha = 1; g.fillStyle = zone ? '#7f1d1d' : '#334155';
+    g.beginPath(); g.moveTo(...la); g.lineTo(...ra); g.lineTo(...rb); g.lineTo(...lb); g.closePath(); g.fill();
+    // risk-coloured edge lines (the model's band for this stretch)
+    g.strokeStyle = COL[a.band] || '#94a3b8'; g.lineWidth = Math.max(1, 3 * f / a.z / 40);
+    g.beginPath(); g.moveTo(...la); g.lineTo(...lb); g.moveTo(...ra); g.lineTo(...rb); g.stroke();
+    if (Math.floor((CAM.pos + a.d) / 6) % 2 === 0) {const [ca, cb] = [proj(a.x, a.z), proj(b.x, b.z)];
+      g.strokeStyle = '#f8fafc'; g.lineWidth = Math.max(.6, 1.2 * f / a.z / 40); g.beginPath(); g.moveTo(...ca); g.lineTo(...cb); g.stroke()}
+    if (fog > .02) {g.globalAlpha = fog; g.fillStyle = night ? '#020617' : '#e2e8f0';
+      g.beginPath(); g.moveTo(...la); g.lineTo(...ra); g.lineTo(...rb); g.lineTo(...lb); g.closePath(); g.fill()}
+  }
+  g.globalAlpha = 1;
+  // danger-point gantry signs (the only places the voice speaks)
+  S.zones.filter(zz => zz.start > CAM.pos + 4 && zz.start < CAM.pos + 600).reverse().forEach(zz => {
+    const [x, z] = loc(at(zz.start)); if (z < 4) return;
+    const s = f / z, [bx, by] = proj(x, z), w = Math.max(18, 9 * s), hgt = Math.max(9, 3.2 * s), top = by - 6.5 * s;
+    g.fillStyle = '#94a3b8'; g.fillRect(bx - w / 2 - 1, top, 1.5, by - top); g.fillRect(bx + w / 2, top, 1.5, by - top);
+    g.fillStyle = '#dc2626'; g.fillRect(bx - w / 2, top - hgt, w, hgt);
+    g.fillStyle = '#fff'; g.font = `700 ${Math.max(7, Math.min(16, hgt * .62))}px Segoe UI, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(`⚠${zz.n} ${Math.round(zz.start - CAM.pos)} m`, bx, top - hgt / 2)});
+  // weather
+  if (S.weather === 'rain' || S.weather === 'heavy_rain') {
+    const n = S.weather === 'rain' ? 35 : 70; g.strokeStyle = 'rgba(203,213,225,.55)'; g.lineWidth = 1;
+    g.beginPath(); CAM.drops.slice(0, n).forEach(dp => {dp[1] = (dp[1] + .035 * dp[2] * (S.running ? 1.6 : .8)) % 1;
+      const x = dp[0] * W, y = dp[1] * H; g.moveTo(x, y); g.lineTo(x - 3, y + 9 * dp[2])}); g.stroke()}
+  // bonnet + inside-zone warning
+  g.fillStyle = '#1e3a8a'; g.beginPath(); g.moveTo(W * .18, H); g.quadraticCurveTo(W / 2, H * .86, W * .82, H); g.fill();
+  const inZone = S.zones.find(zz => S.pos >= zz.start && S.pos < zz.end);
+  if (inZone && Math.floor(ts / 400) % 2) {g.strokeStyle = '#ef4444'; g.lineWidth = 6; g.strokeRect(3, 3, W - 6, H - 6)}
+}
+$('camX').onclick = () => {$('camOn').checked = false};
+requestAnimationFrame(camFrame);
