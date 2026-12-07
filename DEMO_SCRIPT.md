@@ -107,13 +107,17 @@ Imaandaari se: asli sadak par **curvature, junctions aur road class measure** ho
 
 "Ye traffic police ya NHAI ke liye hai. Black spots **expected harm** se rank hote hain: accident ki probability × kitna gambhir hoga."
 
-**Click:** **#2** black spot par **Explain**.
+**Click:** **#1** black spot par **Explain**.
 
 "Ye **Shapley values** hain, game theory se. 12 factor groups ke saare 4,096 combinations try karke nikalta hai ki har factor ne risk kitna badhaya. Laal = risk badhaya, hara = ghataya. Matlab AI *kahan* ke saath *kyun* bhi batata hai."
 
-**Click:** neeche **🎯 Find cheapest safe plan**. (Raat + heavy rain mein yahan aata hai: HIGH → MEDIUM, sirf **LED street lighting ₹4 lakh**.)
+**Click:** neeche **🎯 Find cheapest safe plan**. (#1 par raat + heavy rain mein jawab aata hai: ₹32 lakh lagake bhi HIGH se bahar nahi nikalta.)
 
-"Ye **counterfactual explanation** hai. Sawaal hai *'sabse kam paise mein kya badlein ki ye sadak safe ho jaaye?'* System saare fix combinations try karta hai (yahan 128) aur sabse sasta combo chunta hai. Yahan sirf ₹4 lakh ki lighting se ye stretch HIGH se nikal jaata hai."
+"Ye **counterfactual explanation** hai. Sawaal hai *'sabse kam paise mein kya badlein ki ye sadak safe ho jaaye?'* System saare fix combinations try karta hai (yahan 256) aur sabse sasta combo chunta hai. Is #1 spot par imaandaar jawab hai: road fix se bhi ye HIGH hi rehta hai."
+
+**Click:** drawer band karo → **#5** black spot → Explain → **🎯 Find cheapest safe plan**. (Yahan aata hai: HIGH → MEDIUM, sirf **LED street lighting ₹4 lakh**.)
+
+"Aur yahan sirf ₹4 lakh ki lighting se ye stretch HIGH se nikal jaata hai. **Apply this plan** dabao, map turant update hota hai."
 
 **Bolna (honest point):** "Raat aur heavy rain mein LOW tak sirf engineering se nahi pahunch sakte, mausam ko road fix nahi kar sakta. Ye system khud saaf batata hai. Isiliye infrastructure ke saath driver alerts bhi zaroori hain."
 *(Optional, agar examiner pooche: Hour 21, Weather Clear karke #2 spot par try karo: MEDIUM se LOW sirf ₹80k ke chevron signs se.)*

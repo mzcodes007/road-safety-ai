@@ -266,7 +266,7 @@ async function loadAuth() {
   $('k1').textContent = st.alerts; $('k2').textContent = d.counts.high; $('k3').textContent = st.reports; $('k4').textContent = st.fixes;
   $('spots').innerHTML = d.spots.map((s, i) => `<div class="spot"><div class="t"><span class="pill ${s.band}">${s.index}</span><b>#${i + 1} ${s.name}</b>
     <button class="sm ghost" data-d="${s.id}">Explain</button></div>
-    <div>${s.reasons.map(r => `<span class="chip">${r}</span>`).join('')}<span class="chip v">fatal share ${pct(s.fatal_share)}</span>
+    <div>${s.reasons.map(r => `<span class="chip">${r}</span>`).join('')}<span class="chip v" title="Relative score from a class-balanced severity model (trained on real UK STATS19 crashes): higher = a crash here is more likely to be fatal. Not a calibrated probability.">fatal-severity score ${pct(s.fatal_share)}</span>
      <span class="chip">advise ${s.advisory_speed}/${s.speed_limit} km/h</span>${s.reports ? `<span class="chip v">⚑ ${s.reports}</span>` : ''}</div>
     ${s.applied.length ? `<div class="small" style="color:#86efac">✔ ${s.applied.join(', ')} - expected harm ${s.expected_harm_before} → <b>${s.expected_harm}</b> (−${Math.round(100 * (1 - s.expected_harm / s.expected_harm_before))}%)</div>` : ''}
     ${s.fixes.map(f => `<div class="fix"><button class="sm" data-s="${s.id}" data-f="${f.key}">Apply</button><span><b>${f.label}</b> · ${inr(f.cost)} · cuts harm ${f.harm_cut_pct}% · ${f.per_lakh} per ₹L</span></div>`).join('')}</div>`).join('');
@@ -299,7 +299,7 @@ async function openDetail(id) {
    <div class="card"><h3>Why is this stretch risky? <span class="r mute small">exact Shapley values, 12 factor groups</span></h3>
     <div class="small mute" style="margin-bottom:6px">Typical road at typical time = ${(d.shapley.base * 100).toFixed(1)} → this stretch now = <b>${(d.shapley.prediction * 100).toFixed(1)}</b> (model score). Red pushes risk up, green pulls it down.</div>${sh}</div>
    <div class="card"><h3>Risk through the day <span class="r mute small">${cfg.weathers[S.weather]}${d.profile_unfixed ? ' · before vs after fixes' : ''}</span></h3><canvas id="cProf" height="150"></canvas></div>
-   <div class="card"><h3>If a crash happens here - predicted severity</h3>${SEVO.map(k => [k, d.severity[k]]).map(([k, v]) => `<div class="prob"><span>${k}</span><div class="bar"><i style="width:${v * 100}%;background:${k === 'fatal' ? '#ef4444' : k === 'serious' ? '#f59e0b' : '#22c55e'}"></i></div><b>${Math.round(v * 100)}%</b></div>`).join('')}</div>
+   <div class="card"><h3>If a crash happens here - predicted severity</h3>${SEVO.map(k => [k, d.severity[k]]).map(([k, v]) => `<div class="prob"><span>${k}</span><div class="bar"><i style="width:${v * 100}%;background:${k === 'fatal' ? '#ef4444' : k === 'serious' ? '#f59e0b' : '#22c55e'}"></i></div><b>${Math.round(v * 100)}%</b></div>`).join('')}<div class="note" style="margin-top:6px">Class-balanced severity model trained on real UK STATS19 crashes: compare the bars between stretches, they are not real-world shares (in the real data only ~1.5% of crashes are fatal).</div></div>
    <div class="card" id="cfCard"><h3>🎯 What is the cheapest way to make this stretch safe? <span class="r mute small">counterfactual search</span></h3>
     <div class="small mute">Tries every combination of the fixes that apply here for ${S.hour}:00 · ${cfg.weathers[S.weather]} and picks the cheapest one that brings risk down to LOW.</div>
     <div class="row"><button class="sm" id="cfGo">Find cheapest safe plan</button></div><div id="cfOut"></div></div>
