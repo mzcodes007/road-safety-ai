@@ -115,6 +115,8 @@ def route():
         for sg in r["segments"]:
             i = core.SEG_BY_ID[sg["id"]]
             sg.update(name=core.SEGS.name[i], risk=round(float(p[i]), 4), band=core.band(p[i]))
+    for r in (fast, safe):
+        r.update(danger_zones=core.danger_zones(r["segments"]), caution_stretches=sum(sg["band"] == "medium" for sg in r["segments"]))
     return jsonify(fastest=fast, safest=safe, same=[x["id"] for x in fast["segments"]] == [x["id"] for x in safe["segments"]])
 
 

@@ -213,6 +213,22 @@ def route(src, dst, mode, p):
                 high_stretches=int(sum(band(p[i]) == "high" for i in idx)))
 
 
+def danger_zones(segments):
+    """Danger points of a route = its HIGH-band stretches (the only places the driver app speaks).
+    segments: route-ordered dicts with id, start_m, length_m, band, risk. Back-to-back HIGH stretches merge
+    into one zone, so the driver hears one voice alert per dangerous zone, not one per stretch."""
+    zones, last = [], None
+    for k, s in enumerate(segments):
+        if s["band"] != "high": continue
+        end = s["start_m"] + s["length_m"]
+        if zones and last == k - 1:
+            z = zones[-1]; z["seg_ids"].append(s["id"]); z["end_m"] = end; z["peak_risk"] = max(z["peak_risk"], s["risk"])
+        else:
+            zones.append(dict(n=len(zones) + 1, seg_ids=[s["id"]], start_m=s["start_m"], end_m=end, peak_risk=s["risk"]))
+        last = k
+    return zones
+
+
 # ---------------------------------------------------------------- interventions
 WX_MIX = {"clear": .72, "rain": .14, "heavy_rain": .05, "fog": .09}
 
@@ -377,7 +393,8 @@ def score_osm_routes(routes, hour, weather, weekend, month):
                         km=round(r["distance"] / 1000, 2), minutes=round(r["duration"] / 60, 1),
                         avg_risk=round(float(np.average(p, weights=L)), 4), avg_index=round(float(np.average(risk_index(p), weights=L)), 1),
                         high_stretches=int(sum(band(x) == "high" for x in p)),
-                        safety_cost=float(np.sum(tt * (1 + 25 * p ** 1.5))), source="OpenStreetMap / OSRM"))
+                        safety_cost=float(np.sum(tt * (1 + 25 * p ** 1.5))), source="OpenStreetMap / OSRM",
+                        danger_zones=danger_zones(chunks), caution_stretches=int(sum(band(x) == "medium" for x in p))))
     if not out: raise RuntimeError("route has no geometry")
     fastest = min(out, key=lambda r: r["minutes"]); safest = min(out, key=lambda r: r["safety_cost"])
     if safest["avg_index"] >= fastest["avg_index"] - .5: safest = fastest        # no genuinely safer option

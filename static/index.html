@@ -18,7 +18,7 @@
 <main>
 <div class="mapwrap"><div id="map"></div>
  <div class="legend"><b>Predicted risk</b><br><i style="background:var(--low)"></i>Low <i style="background:var(--med)"></i>Medium <i style="background:var(--high)"></i>High<br>
-  <i style="background:#60a5fa"></i>Safest route <i style="background:#94a3b8"></i>Fastest route</div></div>
+  <i style="background:#60a5fa"></i>Safest route <i style="background:#94a3b8"></i>Fastest route<br><span class="dzl">⚠</span>Danger point (voice) <i style="background:#f59e0b;width:8px;height:8px;border-radius:50%"></i>Caution (screen only)</div></div>
 <aside id="aside">
  <div class="tabs"><button data-t="driver" class="on">🚗 Driver</button><button data-t="auth">🏛️ Authority</button><button data-t="ana">📊 Analytics</button><button data-t="lab">🧠 Model Lab</button></div>
 
@@ -37,7 +37,7 @@
     <div class="pick"><span class="dot a">A</span><input id="qFrom" class="grow" value="Pari Chowk, Greater Noida" autocomplete="off"><div class="sugg hide" id="sFrom"></div></div>
     <div class="pick"><span class="dot b">B</span><input id="qTo" class="grow" value="Bennett University, Greater Noida" autocomplete="off"><div class="sugg hide" id="sTo"></div></div>
     <div class="row"><button id="planOsm" class="sm">Plan on real roads</button><span class="small mute grow">Search any place, or click the map: 1st click = A, 2nd = B</span></div></div>
-   <div class="route" id="routes"></div><div class="small mute" id="routeNote"></div></div>
+   <div class="route" id="routes"></div><div class="small mute" id="routeNote"></div><div id="danger" class="small"></div></div>
   <div class="card"><h3>🎮 Drive simulation</h3>
    <div class="row"><button id="go">▶ Start</button><button class="ghost" id="rst">↺ Reset</button>
     <label class="ctl">Demo speed <select id="demo"><option>1</option><option>5</option><option selected>10</option><option>20</option></select>×</label></div>

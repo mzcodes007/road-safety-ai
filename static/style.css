@@ -68,3 +68,13 @@ img.rep{width:100%;border-radius:8px;background:#fff}
 .sugg{position:absolute;top:34px;left:30px;right:0;z-index:3000;background:#0d1729;border:1px solid var(--line);border-radius:8px;max-height:220px;overflow:auto}
 .sugg div{padding:7px 9px;cursor:pointer;font-size:12px;border-bottom:1px solid var(--line)}.sugg div:hover{background:#1e3a8a}
 .pinA,.pinB{font-size:24px;filter:drop-shadow(0 1px 2px #000)}
+
+/* car avatar + danger points */
+.carIco{transition:transform .25s linear;transform-origin:50% 50%;filter:drop-shadow(0 0 3px rgba(0,0,0,.9));line-height:0}
+.dz{width:28px;height:28px;border-radius:50%;background:#dc2626;border:2px solid #fff;color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;box-shadow:0 0 0 3px rgba(220,38,38,.35)}
+.dz.live{animation:dzp .9s infinite}@keyframes dzp{0%{box-shadow:0 0 0 0 rgba(239,68,68,.9)}100%{box-shadow:0 0 0 18px rgba(239,68,68,0)}}
+#danger{margin-top:8px}#danger:empty{display:none}
+.dzhead{padding:6px 8px;border-radius:6px;background:#0d1729;border-left:3px solid var(--high);margin-bottom:4px}
+.dzrow{display:flex;gap:8px;align-items:flex-start;padding:4px 2px;border-bottom:1px dashed var(--line)}.dzrow:last-child{border:0}
+.dzn,.dzl{flex:0 0 auto;background:#dc2626;color:#fff;border-radius:10px;padding:0 7px;font-weight:800;font-size:11px}
+.dzl{display:inline-block;margin:0 6px 2px 0;padding:0 5px;font-size:10px}

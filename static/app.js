@@ -13,7 +13,8 @@ const pct = v => (v * 100).toFixed(1) + '%';
 const S = {hour: new Date().getHours(), weather: 'clear', weekend: [0, 6].includes(new Date().getDay()) ? 1 : 0, month: new Date().getMonth() + 1,
   lang: 'en', tab: 'driver', state: 'normal', segs: [], segById: {}, routes: null, pick: 'safest', running: false, pos: 0, cum: [], path: [],
   alerted: new Set(), beh: {normal: 1, drowsy: 0, aggressive: 0}, anomaly: false, plan: null, charts: {}};
-let cfg, map, roadLayer, routeLayer, hotLayer, heatLayer, repLayer, car;
+let cfg, map, roadLayer, routeLayer, hotLayer, heatLayer, repLayer, dangerLayer, car;
+S.zones = []; S.zoneDone = new Set(); S.carAng = 0;
 const q = () => `hour=${S.hour}&weather=${S.weather}&weekend=${S.weekend}&month=${S.month}`;
 
 // ------------------------------------------------------------------ init
@@ -44,7 +45,11 @@ async function init() {
     'Accident heatmap (history)': heatLayer, 'Driver reports': repLayer}, {collapsed: false, position: 'topright'}).addTo(map);
   cfg.nodes.forEach(n => L.circleMarker([n.lat, n.lon], {radius: 3, color: '#cbd5e1', weight: 1, fillOpacity: .8}).bindTooltip(n.name).addTo(map));
   map.on('click', mapClick);
-  car = L.marker(cfg.center, {icon: L.divIcon({className: '', html: '<div style="font-size:22px;filter:drop-shadow(0 0 4px #000)">🚗</div>', iconSize: [24, 24], iconAnchor: [12, 12]}), zIndexOffset: 1000}).addTo(map);
+  dangerLayer = L.layerGroup().addTo(map);
+  // top-down car (front = up); rotated to the driving direction every tick
+  const carSvg = '<div class="carIco"><svg viewBox="0 0 24 40" width="18" height="30"><rect x="2" y="2" width="20" height="36" rx="7" fill="#2563eb" stroke="#fff" stroke-width="2"/>' +
+    '<rect x="5" y="9" width="14" height="8" rx="2" fill="#bfdbfe"/><rect x="5" y="28" width="14" height="5" rx="2" fill="#93c5fd"/><circle cx="7" cy="4.6" r="1.7" fill="#fde047"/><circle cx="17" cy="4.6" r="1.7" fill="#fde047"/></svg></div>';
+  car = L.marker(cfg.center, {icon: L.divIcon({className: '', html: carSvg, iconSize: [18, 30], iconAnchor: [9, 15]}), zIndexOffset: 1000}).addTo(map);
 
   await refresh(); await planRoute(); loadReports(); loadHot(); loadHeat(); updatePhysics(); renderProbs();
   loadRadar(); await loadWeather(true); setInterval(() => loadWeather(S.live), 10 * 60 * 1000);
@@ -90,14 +95,6 @@ function renderRoutes() {
     mine.segments.forEach(c => L.polyline(c.coords, {color: COL[c.band], weight: 6, opacity: 1})
       .bindTooltip(`<b>${c.name}</b> (${c.road_type}, ~${c.osrm_kmh} km/h)<br>Risk index <b>${c.index}</b> (${c.band}) · ${c.intersections} junctions<br>${c.reasons.join(' · ') || 'no strong risk factor'}<br><i>measured: curvature, junctions, road class · others estimated</i>`, {sticky: true})
       .addTo(routeLayer));
-    // risk zones: a circle on every medium / high stretch so dangerous spots stand out on any road
-    const high = mine.segments.filter(c => c.band === 'high');
-    const zones = high.length ? high : [...mine.segments].filter(c => c.band === 'medium').sort((a, b) => b.risk - a.risk).slice(0, 5);
-    zones.forEach(c => {const m = c.coords[Math.floor(c.coords.length / 2)];
-      L.circleMarker(m, {radius: c.band === 'high' ? 11 : 7, color: '#fff', weight: 2, fillColor: COL[c.band], fillOpacity: .9})
-        .bindTooltip(`⚠️ <b>${c.band === 'high' ? 'High' : 'Medium'}-risk zone</b> · index ${c.index}<br>${c.name}<br>${c.reasons.join(' · ')}`).addTo(routeLayer)});
-    const hz = mine.segments.filter(c => c.band === 'high').length, mz = mine.segments.filter(c => c.band === 'medium').length;
-    $('routeNote').textContent += ` Risk zones on this route: ${hz} high, ${mz} medium (of ${mine.segments.length} stretches).`;
     pins(); return;
   }
   L.polyline(f.coords, {color: '#94a3b8', weight: 3, dashArray: '6 6', opacity: S.pick === 'fastest' ? 1 : .6}).addTo(routeLayer);
@@ -111,9 +108,46 @@ function setPath() {
   const scale = S.cum[S.cum.length - 1] / r.segments.reduce((a, s) => a + s.length_m, 0);   // align segment offsets to path length
   S.routeSegs = r.segments.map(s => ({...s, start: s.start_m * scale, end: (s.start_m + s.length_m) * scale}));
   if (S.rmode === 'osm') r.segments.forEach(c => S.segById[c.id] = c);
-  S.pos = 0; car.setLatLng(S.path[0]); map.fitBounds(L.polyline(S.path).getBounds().pad(.25));
+  S.zones = (r.danger_zones || []).map(z => ({...z, start: z.start_m * scale, end: z.end_m * scale}));
+  S.pos = 0; car.setLatLng(S.path[0]); faceAhead(); map.fitBounds(L.polyline(S.path).getBounds().pad(.25));
+  drawDanger();
 }
-function at(d) {let lo = 0, hi = S.cum.length - 1; while (lo < hi) {const m = (lo + hi) >> 1; S.cum[m] < d ? lo = m + 1 : hi = m} return S.path[lo]}
+function at(d) {   // point at distance d along the route, interpolated between vertices (smooth car motion)
+  let lo = 0, hi = S.cum.length - 1; while (lo < hi) {const m = (lo + hi) >> 1; S.cum[m] < d ? lo = m + 1 : hi = m}
+  if (lo === 0) return S.path[0];
+  const a = S.path[lo - 1], b = S.path[lo], L0 = S.cum[lo] - S.cum[lo - 1], t = L0 > 0 ? Math.min(1, Math.max(0, (d - S.cum[lo - 1]) / L0)) : 1;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+function slice(d0, d1) {const pts = [at(d0)]; S.cum.forEach((c, i) => {if (c > d0 && c < d1) pts.push(S.path[i])}); pts.push(at(d1)); return pts}
+// ------------------------------------------------------------------ car heading: the avatar faces where it is driving
+const bearing = (a, b) => Math.atan2((b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), b[0] - a[0]) * 180 / Math.PI;   // clockwise from north
+function faceAhead() {
+  if (!S.path.length) return;
+  const total = S.cum[S.cum.length - 1], p = at(S.pos), q = at(Math.min(total, S.pos + 25));
+  if (hav(p, q) < 1) return;
+  const d = ((bearing(p, q) - S.carAng) % 360 + 540) % 360 - 180; S.carAng += d;          // shortest turn, no 350->10 spin
+  const el = car.getElement()?.querySelector('.carIco'); if (el) el.style.transform = `rotate(${S.carAng}deg)`;
+}
+// ------------------------------------------------------------------ danger points: the ONLY places the voice speaks
+function segInfo(id) {const g = S.segById[id] || {}; return {name: g.name || 'Road stretch', index: g.index ?? '-', reasons: g.reasons || []}}
+function drawDanger() {
+  dangerLayer.clearLayers();
+  const r = S.routes[S.pick];
+  S.routeSegs.filter(s => s.band === 'medium').forEach(s => {const g = segInfo(s.id);
+    L.circleMarker(at((s.start + s.end) / 2), {radius: 5, color: '#fff', weight: 1.5, fillColor: '#f59e0b', fillOpacity: 1})
+      .bindTooltip(`<b>Caution stretch</b> · risk index ${g.index}<br>${g.name}<br><i>shown on screen only - no voice</i>`).addTo(dangerLayer)});
+  S.zones.forEach(z => {
+    const ids = z.seg_ids.map(segInfo), top = ids.reduce((a, b) => (+b.index > +a.index ? b : a));
+    L.polyline(slice(z.start, z.end), {color: '#ef4444', weight: 14, opacity: .3, interactive: false}).addTo(dangerLayer);
+    L.marker(at(z.start), {icon: L.divIcon({className: '', html: `<div class="dz" id="dz${z.n}">⚠${z.n}</div>`, iconSize: [28, 28], iconAnchor: [14, 14]}), zIndexOffset: 900})
+      .bindTooltip(`<b>Danger point #${z.n}</b> · 🔊 voice alert here<br>${top.name}${ids.length > 1 ? ` (+${ids.length - 1} more stretch)` : ''}<br>risk index ${top.index} (HIGH) · ${Math.round((z.end - z.start) / 10) / 100} km<br>${top.reasons.join(' · ')}`).addTo(dangerLayer);
+  });
+  const cond = `${S.hour}:00 · ${cfg.weathers[S.weather]}${S.weekend ? ' · weekend' : ''}`;
+  $('danger').innerHTML = S.zones.length ?
+    `<div class="dzhead">🔊 Voice alerts only at <b>${S.zones.length} red danger point${S.zones.length > 1 ? 's' : ''}</b> · ${r.caution_stretches || 0} amber caution stretch${r.caution_stretches === 1 ? '' : 'es'} on screen only <span class="mute">(${cond})</span></div>` +
+      S.zones.map(z => {const g = segInfo(z.seg_ids[0]); return `<div class="dzrow"><span class="dzn">⚠${z.n}</span><span><b>${g.name}</b> at ${(z.start / 1000).toFixed(1)} km · risk index ${g.index}<br><span class="mute">${g.reasons.join(' · ') || 'high predicted risk'}</span></span></div>`}).join('')
+    : `<div class="dzhead">✅ <b>No danger points</b> on this route for ${cond}: the voice stays silent. Change the hour or weather and they appear where the model predicts HIGH risk.</div>`;
+}
 
 // ------------------------------------------------------------------ physics (mirrors core.py)
 const impaired = () => S.beh.drowsy >= cfg.beh_alert || S.beh.aggressive >= cfg.beh_alert || S.anomaly;
@@ -127,7 +161,7 @@ function tick() {
   if (!S.running || !S.path.length) return;
   const v = +$('spd').value, total = S.cum[S.cum.length - 1];
   S.pos = Math.min(total, S.pos + v / 3.6 * .25 * (+$('demo').value));
-  const p = at(S.pos); car.setLatLng(p); if (S.tab === 'driver') map.panTo(p, {animate: true, duration: .25});
+  const p = at(S.pos); car.setLatLng(p); faceAhead(); if (S.tab === 'driver') map.panTo(p, {animate: true, duration: .25});
   const reach = lookahead(v); updatePhysics();
   const cur = S.routeSegs.find(s => S.pos >= s.start && S.pos < s.end);
   const next = S.routeSegs.find(s => s.start > S.pos);
@@ -138,30 +172,47 @@ function tick() {
   }
   for (const s of S.routeSegs) {
     const d = s.start - S.pos;
-    if (!S.alerted.has(s.id) && d > 0 && d <= reach) {S.alerted.add(s.id); fire(s.id, d, v)}
+    if (!S.alerted.has(s.id) && d >= 0 && d <= reach) {S.alerted.add(s.id); fire(s, d, v)}
   }
   if (cur && lastAdv && v > lastAdv + 5 && !overWarned.has(cur.id) && Date.now() - lastBig > 7000) {overWarned.add(cur.id);
     banner('info', `ℹ️ ${S.lang === 'hi' ? `सलाह दी गई गति ${lastAdv} है` : `Advised speed here is ${lastAdv} km/h`} - you are at ${v}.`)}
   if (S.pos >= total - 1) {S.running = false; $('go').textContent = '▶ Start'; banner('', '🏁 Destination reached. Trip summary is in the alert log.')}
 }
-async function fire(id, d, v) {
-  const seg = S.segById[id], where = seg && seg.attrs ? {features: seg.attrs, name: seg.name} : {segment_id: id};
+async function fire(s, d, v) {
+  const id = s.id, seg = S.segById[id], where = seg && seg.attrs ? {features: seg.attrs, name: seg.name} : {segment_id: id};
   const r = await post('/api/alert', {...where, hour: S.hour, weather: S.weather, weekend: S.weekend, month: S.month,
     behavior: S.beh, anomaly: S.anomaly, distance_m: Math.round(d), speed_kmh: v, lang: S.lang});
   lastAdv = r.advisory_speed; $('advS').textContent = r.advisory_speed;
-  if (r.level === 'none') {S.lastAlert = null; return}
-  if (S.lastAlert && S.lastAlert.name === r.segment && S.lastAlert.level === r.level) return;   // same road, same level: don't repeat
-  S.lastAlert = {name: r.segment, level: r.level};
-  banner(r.level, (r.level === 'critical' ? '🛑 ' : '⚠️ ') + r.message); say(r.message); if (r.level !== 'caution') lastBig = Date.now();
+  const z = S.zones.find(z => z.seg_ids.includes(id));
+  if (z) {                                   // RED danger point: banner + voice, once per zone
+    if (S.zoneDone.has(z.n)) return; S.zoneDone.add(z.n);
+    document.getElementById('dz' + z.n)?.classList.add('live');
+    const lvl = r.level === 'critical' ? 'critical' : 'high', msg = r.message || `High risk stretch in ${Math.round(d)} metres.`;
+    banner(lvl, `${lvl === 'critical' ? '🛑' : '⚠️'} Danger point #${z.n}: ${msg}`); say(msg); lastBig = Date.now();
+    addLog(lvl, `🔊 DANGER POINT #${z.n}`, `${r.segment} · index ${r.index} · in ${Math.round(d)} m · advise ${r.advisory_speed} km/h · stop ${r.stopping_m} m / sight ${r.sight_m} m`);
+  } else if (s.band === 'medium') {          // AMBER caution stretch: screen only, no voice
+    if (Date.now() - lastBig > 5000) banner('caution', `⚠️ Caution (screen only): ${r.segment} in ${Math.round(d)} m · risk index ${r.index} · advised ${r.advisory_speed} km/h`);
+    addLog('caution', 'caution (no voice)', `${r.segment} · index ${r.index} · advise ${r.advisory_speed} km/h`);
+  }
+}
+function addLog(cls, tag, text) {
   if ($('log').classList.contains('mute')) {$('log').innerHTML = ''; $('log').classList.remove('mute')}
-  $('log').insertAdjacentHTML('afterbegin', `<div><span class="lv-${r.level}">● ${r.level.toUpperCase()}</span> ${new Date().toLocaleTimeString()} · ${r.segment}
-    · index ${r.index} · advise ${r.advisory_speed} km/h · stop ${r.stopping_m} m / sight ${r.sight_m} m</div>`);
+  $('log').insertAdjacentHTML('afterbegin', `<div><span class="lv-${cls}">● ${tag}</span> ${new Date().toLocaleTimeString()} · ${text}</div>`);
+}
+const DRV_MSG = {en: {drowsy: 'Driver warning: signs of drowsiness detected. Please take a break soon.', aggressive: 'Driver warning: aggressive driving detected. Please slow down and keep distance.'},
+  hi: {drowsy: 'चेतावनी: नींद के लक्षण दिख रहे हैं। कृपया जल्द आराम करें।', aggressive: 'चेतावनी: आक्रामक ड्राइविंग दिख रही है। कृपया धीमे चलें और दूरी रखें।'}};
+function driverWarn() {   // behaviour AI: ONE voice warning when the state turns drowsy/aggressive (repeats at most once a minute)
+  const st = S.beh.drowsy >= cfg.beh_alert ? 'drowsy' : S.beh.aggressive >= cfg.beh_alert ? 'aggressive' : null;
+  if (!st || Date.now() - lastBig < 6000) return;
+  if (S.lastWarn && S.lastWarn.st === st && Date.now() - S.lastWarn.t < 60000) return;
+  S.lastWarn = {st, t: Date.now()}; const m = DRV_MSG[S.lang][st];
+  banner('caution', '🧠 ' + m); say(m); addLog('caution', '🔊 DRIVER STATE', `${st} (behaviour AI, simulated sensors)`);
 }
 function banner(cls, text) {$('banner').className = cls; $('bannerText').textContent = text}
 function say(t) {if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t);
   u.lang = S.lang === 'hi' ? 'hi-IN' : 'en-IN'; u.rate = 1.02; speechSynthesis.speak(u)}
-function resetDrive() {S.lastAlert = null; S.running = false; S.pos = 0; S.alerted.clear(); overWarned.clear(); lastAdv = null; $('go').textContent = '▶ Start';
-  if (S.path.length) car.setLatLng(S.path[0]); banner('', 'Reset. Press Start.'); $('advS').textContent = '-'}
+function resetDrive() {S.lastAlert = null; S.lastWarn = null; S.zoneDone.clear(); document.querySelectorAll('.dz.live').forEach(e => e.classList.remove('live')); S.running = false; S.pos = 0; S.alerted.clear(); overWarned.clear(); lastAdv = null; $('go').textContent = '▶ Start';
+  if (S.path.length) {car.setLatLng(S.path[0]); faceAhead()} banner('', 'Reset. Press Start.'); $('advS').textContent = '-'}
 $('go').onclick = () => {S.running = !S.running; $('go').textContent = S.running ? '⏸ Pause' : '▶ Start';
   if (S.running && S.pos === 0) banner('', '🚗 Driving… monitoring road risk and driver behaviour.')};
 $('rst').onclick = () => {resetDrive(); $('log').innerHTML = 'No alerts yet.'; $('log').classList.add('mute')};
@@ -180,7 +231,7 @@ async function behTick() {
   f.harsh_brakes = Math.round(f.harsh_brakes); f.harsh_accel = Math.round(f.harsh_accel);
   const r = await post('/api/behavior', f);
   for (const k in S.beh) S.beh[k] = .6 * S.beh[k] + .4 * r.probs[k];
-  S.anomaly = r.anomaly; renderProbs();
+  S.anomaly = r.anomaly; renderProbs(); driverWarn();
   $('telem').textContent = `PERCLOS ${(f.perclos * 100).toFixed(0)}% · lane dev ${f.lane_dev_std.toFixed(2)} m · harsh brakes ${f.harsh_brakes}/min · over-limit ${f.over_limit_pct.toFixed(0)}% · yawns ${f.yawns_per_min.toFixed(1)}/min`;
 }
 function renderProbs() {
@@ -377,14 +428,14 @@ async function resolve(which) {          // typed text -> coordinates (first sea
   S[which] = {...r.results[0], text: inp.value}; return S[which];
 }
 async function planOsm() {
-  $('routeNote').textContent = 'Finding real routes on OpenStreetMap…'; $('routes').innerHTML = '';
+  $('routeNote').textContent = 'Finding real routes on OpenStreetMap…'; $('routes').innerHTML = ''; $('danger').innerHTML = ''; dangerLayer.clearLayers(); S.zones = [];
   try {
     const a = await resolve('A'), b = await resolve('B');
     const r = await fetch(`/api/osm_route?from=${a.lat},${a.lon}&to=${b.lat},${b.lon}&` + q()).then(x => x.json());
     if (r.error) throw new Error(r.error);
     S.routes = r; renderRoutes(); setPath();
     $('routeNote').textContent += ` · ${r.alternatives} real route option${r.alternatives > 1 ? 's' : ''} from OSRM, cut into ~500 m stretches and scored by the AI.`;
-  } catch (e) {$('routeNote').textContent = '⚠️ ' + e.message; $('routes').innerHTML = ''}
+  } catch (e) {$('routeNote').textContent = '⚠️ ' + e.message; $('routes').innerHTML = ''; S.path = []}
 }
 $('planOsm').onclick = () => {resetDrive(); planOsm()};
 let gt;

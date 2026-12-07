@@ -47,6 +47,35 @@ def test_safest_route_not_riskier():
     assert s["avg_risk"] <= f["avg_risk"] and s["minutes"] >= f["minutes"]
 
 
+def test_danger_points_follow_the_model_not_hardcoded():
+    """Voice alerts fire only at danger points = HIGH-band stretches. They must change with conditions."""
+    day = C.get("/api/route?from=6&to=23&hour=13&weather=clear&weekend=0&month=7").get_json()
+    night = C.get(f"/api/route?from=6&to=23&{Q}").get_json()
+    assert day["fastest"]["danger_zones"] == [] and len(night["fastest"]["danger_zones"]) >= 1
+    for z in night["fastest"]["danger_zones"]:
+        segs = {s["id"]: s for s in night["fastest"]["segments"]}
+        assert all(segs[i]["band"] == "high" for i in z["seg_ids"]) and z["end_m"] > z["start_m"]
+    # back-to-back HIGH stretches merge into one zone (one voice alert), separated ones stay apart
+    mk = lambda i, b: dict(id=i, start_m=i * 100, length_m=100, band=b, risk=.5)
+    z = core.danger_zones([mk(0, "high"), mk(1, "high"), mk(2, "low"), mk(3, "high"), mk(4, "medium")])
+    assert [x["seg_ids"] for x in z] == [[0, 1], [3]] and z[0]["end_m"] == 200
+
+
+def test_place_search_offline_fallback():
+    """Without internet the demo's pinned places still resolve (Any place mode search box)."""
+    import osm
+    real_get, osm._GEO_CACHE = osm._get, {}
+    def offline(*a, **k): raise OSError("no internet")
+    osm._get = offline
+    try:
+        r = osm.geocode("Bennett University, Greater Noida")
+        assert r and abs(r[0]["lat"] - 28.4497) < 1e-3
+        try: osm.geocode("Some unknown village"); assert False, "should raise when offline and not pinned"
+        except OSError: pass
+    finally:
+        osm._get, osm._GEO_CACHE = real_get, {}
+
+
 def test_behavior_classes():
     d = core.behavior(dict(speed_std=3.4, over_limit_pct=6, lane_dev_std=.45, harsh_brakes=1, harsh_accel=0,
                            steer_corr_per_min=14, steer_entropy=.62, perclos=.25, yawns_per_min=1.3))

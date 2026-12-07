@@ -10,7 +10,7 @@ the typical value for that road class and clearly marked as estimated.
 import json, math, urllib.parse, urllib.request
 from collections import Counter
 import numpy as np
-from config import CENTER, ROAD_TYPES, SEG_FEATURES, haversine_m
+from config import CENTER, ROAD_TYPES, SEG_FEATURES, PINNED_NODES, haversine_m
 
 UA = {"User-Agent": "RoadSafetyAI/2.0 (B.Tech student project, Bennett University)"}
 _ROUTE_CACHE, _GEO_CACHE = {}, {}
@@ -22,15 +22,30 @@ def _get(url, timeout=10):
     return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout))
 
 
+def _pinned(q):
+    """Offline fallback: the demo's pinned real places (Pari Chowk, Bennett University) resolve without internet."""
+    key = q.strip().lower().split(",")[0]
+    return [dict(name=f"{n} (saved location)", short=n, lat=la, lon=lo) for n, la, lo in PINNED_NODES.values()
+            if key and (key in n.lower() or n.lower() in key)]
+
+
 def geocode(q, limit=6):
     key = q.strip().lower()
     if key in _GEO_CACHE: return _GEO_CACHE[key]
     lat, lon = CENTER
-    params = dict(q=q, format="jsonv2", limit=limit, countrycodes="in", addressdetails=0,
-                  viewbox=f"{lon - .6},{lat + .6},{lon + .6},{lat - .6}")       # prefer places near the pilot city
-    res = _get("https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(params))
-    out = [dict(name=r["display_name"], short=r.get("name") or r["display_name"].split(",")[0],
-                lat=float(r["lat"]), lon=float(r["lon"])) for r in res]
+    out = []
+    try:
+        # "Bennett University, Greater Noida" finds nothing (OSM files it under Dadri), so retry with the first part
+        for query in dict.fromkeys([q.strip(), q.split(",")[0].strip()]):
+            params = dict(q=query, format="jsonv2", limit=limit, countrycodes="in", addressdetails=0,
+                          viewbox=f"{lon - .6},{lat + .6},{lon + .6},{lat - .6}")       # prefer places near the pilot city
+            res = _get("https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(params))
+            out = [dict(name=r["display_name"], short=r.get("name") or r["display_name"].split(",")[0],
+                        lat=float(r["lat"]), lon=float(r["lon"])) for r in res]
+            if out: break
+    except Exception:
+        if not _pinned(q): raise
+    out = out or _pinned(q)
     _GEO_CACHE[key] = out
     return out
 
